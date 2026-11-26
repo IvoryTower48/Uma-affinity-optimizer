@@ -3422,6 +3422,7 @@ function buildSaveData() {
       rental_gp_a: rentalGpASelect.value,
       rental_gp_b: rentalGpBSelect.value,
       rental_fixed_members: getRentalFixedMembers(),
+      ace_suggest: getAceSuggestSave(),
     },
     last_run: lastRun,  // { type: "top4"|"loop", data } congelato, o null se nessuna ricerca ancora fatta
     spark_panels: collectAllSparkPanels(),
@@ -3557,6 +3558,7 @@ async function restoreFromSave(save) {
   }
   [...mustIncludeSelects, ...rentalFixedSelects].forEach(fitSelectFont);
   buildRentalSparkPanel();  // piano spark mai salvato/ripristinato (temporaneo per definizione): riparte vuoto
+  await restoreAceSuggest(controls.ace_suggest);
 
   if (save.last_run && save.last_run.type === "top4") {
     renderTop4(save.last_run.data);
@@ -4772,7 +4774,7 @@ function populateVeteranFilterStars() {
 // tutte le condizioni impostate (pink/white/blu, stessa logica dei filtri
 // del popup: stelle minime, solo genitore o sommate coi suoi genitori).
 let aceSuggestMode = "characters";
-const aceSuggestButtons = Array.from(document.querySelectorAll(".ace-suggest-button"));
+const aceSuggestSwitch = document.getElementById("ace-suggest-switch");
 const aceVeteranConditions = document.getElementById("ace-veteran-conditions");
 const aceConditionRows = Array.from(document.querySelectorAll(".ace-condition-row"));
 
@@ -4812,16 +4814,38 @@ function getAceVeteranIds() {
 
 function setAceSuggestMode(mode) {
   aceSuggestMode = mode;
-  aceSuggestButtons.forEach(b => {
-    const on = b.dataset.suggest === mode;
-    b.classList.toggle("mode-tab-active", on);
-    b.setAttribute("aria-checked", on ? "true" : "false");
-  });
+  aceSuggestSwitch.setAttribute("aria-checked", mode === "veterans" ? "true" : "false");
   aceVeteranConditions.hidden = mode !== "veterans";
   aceInputChanged();
 }
 
-aceSuggestButtons.forEach(b => b.addEventListener("click", () => setAceSuggestMode(b.dataset.suggest)));
+aceSuggestSwitch.addEventListener("click", () =>
+  setAceSuggestMode(aceSuggestMode === "veterans" ? "characters" : "veterans"));
+
+// Salva/Carica (2026-11-26): interruttore + condizioni (spark, stelle, ambito).
+// La ricerca testuale non si salva: e' solo un aiuto per trovare la spark.
+function getAceSuggestSave() {
+  const conditions = {};
+  aceConditionRows.map(aceConditionControls).forEach(c => {
+    conditions[c.category] = { spark: c.spark.value, stars: Number(c.stars.value) || 1, scope: c.scope.value };
+  });
+  return { mode: aceSuggestMode, conditions };
+}
+
+async function restoreAceSuggest(saved) {
+  if (!saved || typeof saved !== "object") return;
+  if (!veteransCache.length) await loadVeterans();  // i menu spark nascono dai veterani
+  aceConditionRows.map(aceConditionControls).forEach(c => {
+    const cond = (saved.conditions || {})[c.category] || {};
+    if (c.search) c.search.value = "";
+    c.scope.value = cond.scope === "whole" ? "whole" : "parent";
+    fillAceConditionSpark(c);
+    populateStarsSelect(c.stars, c.scope.value);
+    if ([...c.spark.options].some(o => o.value === cond.spark)) c.spark.value = cond.spark;
+    if ([...c.stars.options].some(o => o.value === String(cond.stars))) c.stars.value = String(cond.stars);
+  });
+  setAceSuggestMode(saved.mode === "veterans" ? "veterans" : "characters");
+}
 aceConditionRows.forEach(row => {
   const c = aceConditionControls(row);
   c.scope.addEventListener("change", () => { populateStarsSelect(c.stars, c.scope.value); aceInputChanged(); });

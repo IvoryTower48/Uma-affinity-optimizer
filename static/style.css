@@ -381,7 +381,7 @@ select, input[type="number"], input[type="text"], input[type="search"] {
   margin-bottom: 0.6rem;
 }
 
-.ace-tab-button, .ace-suggest-button {
+.ace-tab-button {
   background: var(--bg-sunken);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
@@ -412,11 +412,66 @@ select, input[type="number"], input[type="text"], input[type="search"] {
   color: var(--text-muted);
 }
 
-.ace-suggest-toggle {
-  flex: 1;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+/* Levetta a pillola: le due opzioni sempre visibili, la selezionata
+   illuminata; in mezzo un binario col pallino che va verso la scelta.
+   aria-checked="true" = Veterani. Niente effetto hover: quello generico di
+   button:hover riempiva tutta la pillola di rosa, scritte illeggibili. */
+.ace-suggest-switch,
+.ace-suggest-switch:hover {
+  background: var(--bg-sunken);
+}
+
+.ace-suggest-switch {
+  display: inline-flex;
+  align-items: center;
   gap: 0.4rem;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ace-suggest-switch-on,
+.ace-suggest-switch-off {
+  padding: 0.35rem 0.9rem;
+  border-radius: 999px;
+  color: var(--text-muted);
+  transition: color 160ms ease, background-color 160ms ease;
+}
+
+.ace-suggest-switch[aria-checked="false"] .ace-suggest-switch-off,
+.ace-suggest-switch[aria-checked="true"] .ace-suggest-switch-on {
+  background: var(--primary-fill);
+  color: var(--primary-contrast);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+.ace-suggest-switch-track {
+  position: relative;
+  flex-shrink: 0;
+  width: 2.2rem;
+  height: 1.1rem;
+  border-radius: 999px;
+  background: var(--border);
+}
+
+.ace-suggest-switch-track::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: calc(1.1rem - 4px);
+  height: calc(1.1rem - 4px);
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  transition: transform 160ms ease;
+}
+
+.ace-suggest-switch[aria-checked="true"] .ace-suggest-switch-track::after {
+  transform: translateX(1.1rem);
 }
 
 .ace-veteran-conditions {
@@ -2498,7 +2553,7 @@ details.collapsible-list summary {
 
 /* Feedback morbido su tutti i controlli cliccabili, non solo sul bottone base. */
 button, .mode-tab-button, .lang-button, .theme-button, .layout-button,
-.ace-slot-spark-chip, .veteran-list-item, .ace-tab-button, .ace-suggest-button {
+.ace-slot-spark-chip, .veteran-list-item, .ace-tab-button, .ace-suggest-switch {
   transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
 }
 

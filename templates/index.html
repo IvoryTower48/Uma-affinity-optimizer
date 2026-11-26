@@ -342,10 +342,15 @@
                    rispettano le condizioni spark (vedi getAceVeteranIds). -->
               <div class="ace-suggest-row">
                 <span class="ace-suggest-label" data-i18n="label_ace_suggest">Suggerisci</span>
-                <div class="ace-suggest-toggle" role="radiogroup">
-                  <button type="button" class="ace-suggest-button mode-tab-active" role="radio" aria-checked="true" data-suggest="characters" data-i18n="opt_ace_suggest_characters">Personaggi</button>
-                  <button type="button" class="ace-suggest-button" role="radio" aria-checked="false" data-suggest="veterans" data-i18n="opt_ace_suggest_veterans">Veterani</button>
-                </div>
+                <!-- Levetta a pillola (2026-11-26): entrambe le opzioni sempre
+                     visibili, la selezionata illuminata, e in mezzo un binario
+                     col pallino che va verso la scelta (aria-checked = Veterani).
+                     Un click scambia le due. -->
+                <button type="button" id="ace-suggest-switch" class="ace-suggest-switch" role="switch" aria-checked="false">
+                  <span class="ace-suggest-switch-off" data-i18n="opt_ace_suggest_characters">Personaggi</span>
+                  <span class="ace-suggest-switch-track" aria-hidden="true"></span>
+                  <span class="ace-suggest-switch-on" data-i18n="opt_ace_suggest_veterans">Veterani</span>
+                </button>
               </div>
               <div id="ace-veteran-conditions" class="ace-veteran-conditions" hidden>
                 <p class="field-intro" data-i18n="ace_conditions_intro">Condizioni facoltative che ogni veterano suggerito deve rispettare. Senza un veterano adatto viene suggerito un personaggio.</p>
