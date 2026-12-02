@@ -1298,7 +1298,9 @@ def set_auto_update_enabled(data_dir: str, enabled: bool) -> None:
     """
     path = _update_settings_path(data_dir)
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps({"auto_update_enabled": enabled}, indent=2))
+    settings = _read_json(path, {})  # conserva le altre chiavi (es. umamoe_api_key)
+    settings["auto_update_enabled"] = enabled
+    path.write_text(json.dumps(settings, indent=2))
 
 
 def _meta_parents_path(data_dir: str) -> Path:
