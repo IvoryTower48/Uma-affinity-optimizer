@@ -967,6 +967,10 @@
     "char_id": 1111,
     "costume": ""
   },
+  "111102": {
+    "char_id": 1111,
+    "costume": "christmas"
+  },
   "111201": {
     "char_id": 1112,
     "costume": ""
@@ -1018,6 +1022,10 @@
   "112101": {
     "char_id": 1121,
     "costume": ""
+  },
+  "112102": {
+    "char_id": 1121,
+    "costume": "christmas"
   },
   "112401": {
     "char_id": 1124,

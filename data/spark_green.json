@@ -1452,6 +1452,12 @@
     "tid": "cT"
   },
   {
+    "id": "111102",
+    "name_en": "夜空結ぶribbon",
+    "name_ja": "夜空結ぶribbon",
+    "tid": "et"
+  },
+  {
     "id": "111201",
     "name_en": "With All My Heart",
     "name_ja": "With All My Heart",
@@ -1528,6 +1534,12 @@
     "name_en": "Lame de vent",
     "name_ja": "Lame de vent",
     "tid": "d3"
+  },
+  {
+    "id": "112102",
+    "name_en": "届くは天使のオベーション",
+    "name_ja": "届くは天使のオベーション",
+    "tid": "eu"
   },
   {
     "id": "112401",
