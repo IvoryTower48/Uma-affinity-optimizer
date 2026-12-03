@@ -17,6 +17,7 @@ import sys
 import threading
 import time
 import webbrowser
+from datetime import datetime, timedelta, timezone
 
 import pdf_export
 
@@ -495,13 +496,25 @@ def _import_umamoe(trainer_id) -> tuple:
     return veterans_store.upsert_borrowed_veteran(DATA_DIR, parsed)
 
 
-@app.route("/api/veterans/refresh_umamoe", methods=["POST"])
-def api_veterans_refresh_umamoe():
-    """Riscarica da uma.moe tutti i veterani in prestito, uno alla volta (una
-    richiesta per trainer, mai in parallelo). Ritorna anche gli errori per
-    veterano, senza fermarsi al primo."""
-    trainers = [(v["name"], v["source"]["trainer_id"]) for v in veterans_store.get_veterans(DATA_DIR)
-                if (v.get("source") or {}).get("type") == "umamoe"]
+def _refresh_borrowed(max_age=None) -> tuple:
+    """Riscarica da uma.moe i veterani in prestito (tutti, o solo quelli letti
+    da piu' di max_age), uno alla volta: una richiesta per trainer, mai in
+    parallelo. Errori per veterano senza fermarsi al primo; chi fallisce
+    resta con il vecchio fetched_at e si riprova al prossimo giro.
+    Ritorna (aggiornati, [{name, error}])."""
+    now = datetime.now(timezone.utc)
+    trainers = []
+    for v in veterans_store.get_veterans(DATA_DIR):
+        source = v.get("source") or {}
+        if source.get("type") != "umamoe":
+            continue
+        if max_age is not None:
+            try:
+                if now - datetime.fromisoformat(source.get("fetched_at", "")) < max_age:
+                    continue
+            except ValueError:
+                pass  # data assente o illeggibile: aggiorna
+        trainers.append((v["name"], source["trainer_id"]))
     failed = []
     for i, (name, trainer_id) in enumerate(trainers):
         if i:
@@ -510,8 +523,35 @@ def api_veterans_refresh_umamoe():
             _import_umamoe(trainer_id)
         except ValueError as e:
             failed.append({"name": name, "error": str(e)})
+    return len(trainers) - len(failed), failed
+
+
+# Aggiornamento periodico dei prestiti all'avvio, in background (fase 3).
+# ponytail: costante e non impostazione, renderla regolabile se l'utente lo chiede.
+UMAMOE_REFRESH_AGE = timedelta(days=7)
+
+
+def _refresh_borrowed_in_background():
+    """Thread all'avvio: aggiorna i prestiti piu' vecchi di
+    UMAMOE_REFRESH_AGE. Senza chiave API non fa nulla. Non blocca l'avvio.
+    ponytail: nessun lock su veterans.json; una modifica dell'utente nello
+    stesso millisecondo di un salvataggio puo' perdersi (stesso limite delle
+    richieste concorrenti di Flask). Lock nel modulo veterans se mai succede."""
+    if not data_updater.get_umamoe_api_key(DATA_DIR):
+        return
+    updated, failed = _refresh_borrowed(UMAMOE_REFRESH_AGE)
+    if updated or failed:
+        print(f"[uma.moe] Prestiti aggiornati: {updated}, falliti: {len(failed)}", flush=True)
+    for f in failed:
+        print(f"[uma.moe]   {f['name']}: {f['error']}", flush=True)
+
+
+@app.route("/api/veterans/refresh_umamoe", methods=["POST"])
+def api_veterans_refresh_umamoe():
+    """Bottone "Aggiorna tutti da uma.moe": tutti i prestiti, subito."""
+    updated, failed = _refresh_borrowed()
     return jsonify({"veterans": _with_affinity(veterans_store.get_veterans(DATA_DIR)),
-                    "updated": len(trainers) - len(failed), "failed": failed})
+                    "updated": updated, "failed": failed})
 
 
 @app.route("/api/umamoe_key", methods=["GET", "POST"])
@@ -1304,6 +1344,7 @@ if __name__ == "__main__":
     # mano durante lo sviluppo), scelta deliberata per restare un
     # comportamento unico e prevedibile invece di un caso speciale.
     threading.Thread(target=_shutdown_when_no_tabs_left, daemon=True).start()
+    threading.Thread(target=_refresh_borrowed_in_background, daemon=True).start()
     # threaded=True: la connessione SSE di /api/heartbeat resta aperta per
     # tutta la vita della scheda -- senza thread multipli bloccherebbe ogni
     # altra richiesta (server di sviluppo Werkzeug, un thread per richiesta).
