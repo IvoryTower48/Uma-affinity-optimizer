@@ -49,6 +49,7 @@ import data_updater
 import veterans as veterans_store
 import veterans_gametora
 import veterans_umadump
+import veterans_umamoe
 from check_affinity_umamoe import compare_with_umamoe
 
 def resource_path(*parts):
@@ -454,8 +455,80 @@ def api_veterans_import_gametora():
 
 @app.route("/api/race_labels")
 def api_race_labels():
-    """race_id -> nome leggibile (per le G1 vinte dei veterani importati)."""
-    return jsonify({race_id: format_race_name(race_id) for race_id in races})
+    """[[race_id, nome leggibile], ...] in ordine di calendario (primo turno
+    in cui si corre; a parita' di turno alfabetico): lista e non dizionario
+    perche' jsonify riordinerebbe le chiavi. Per le G1 vinte dei veterani."""
+    def first_turn(race):
+        return min((o["turn_number"] for o in race.get("occurrences") or []), default=race.get("turn_number", 999))
+    ordered = sorted(races, key=lambda r: (first_turn(races[r]), format_race_name(r)))
+    return jsonify([[race_id, format_race_name(race_id)] for race_id in ordered])
+
+
+def _spark_catalogs() -> dict:
+    """{kind: {spark_id: voce}} per i parser di umadump e uma.moe."""
+    return {
+        kind: {s["id"]: s for s in data_updater.get_spark_list(DATA_DIR, f"spark_{name}.json")}
+        for kind, name in (("white", "skill"), ("race", "race"), ("blue", "blue"), ("pink", "pink"), ("green", "green"))
+    }
+
+
+@app.route("/api/veterans/import_umamoe", methods=["POST"])
+def api_veterans_import_umamoe():
+    """Codice allenatore -> genitore prestabile di quel giocatore su uma.moe,
+    aggiunto alla libreria (o sostituito, se il trainer c'era gia': vedi
+    veterans.upsert_borrowed_veteran). Chiave API personale in
+    data/update_settings.json (umamoe_api_key)."""
+    payload = request.get_json(silent=True) or {}
+    try:
+        updated, veteran_id, replaced = _import_umamoe(payload.get("trainer_id", ""))
+    except ValueError as e:
+        return jsonify({"error": str(e)}), 400
+    return jsonify({"veterans": _with_affinity(updated), "veteran_id": veteran_id, "replaced": replaced})
+
+
+def _import_umamoe(trainer_id) -> tuple:
+    data = veterans_umamoe.fetch_inheritance(trainer_id, data_updater.get_umamoe_api_key(DATA_DIR))
+    parsed = veterans_umamoe.parse_umamoe(
+        data, data_updater.get_card_characters(DATA_DIR), data_updater.get_saddle_races(DATA_DIR),
+        _spark_catalogs(),
+    )
+    return veterans_store.upsert_borrowed_veteran(DATA_DIR, parsed)
+
+
+@app.route("/api/veterans/refresh_umamoe", methods=["POST"])
+def api_veterans_refresh_umamoe():
+    """Riscarica da uma.moe tutti i veterani in prestito, uno alla volta (una
+    richiesta per trainer, mai in parallelo). Ritorna anche gli errori per
+    veterano, senza fermarsi al primo."""
+    trainers = [(v["name"], v["source"]["trainer_id"]) for v in veterans_store.get_veterans(DATA_DIR)
+                if (v.get("source") or {}).get("type") == "umamoe"]
+    failed = []
+    for i, (name, trainer_id) in enumerate(trainers):
+        if i:
+            time.sleep(1)  # gentili con uma.moe
+        try:
+            _import_umamoe(trainer_id)
+        except ValueError as e:
+            failed.append({"name": name, "error": str(e)})
+    return jsonify({"veterans": _with_affinity(veterans_store.get_veterans(DATA_DIR)),
+                    "updated": len(trainers) - len(failed), "failed": failed})
+
+
+@app.route("/api/umamoe_key", methods=["GET", "POST"])
+def api_umamoe_key():
+    """Chiave API di uma.moe dalle Impostazioni. Non viene MAI rimandata
+    intera al browser: solo le ultime 4 cifre. POST {key}: verifica e salva
+    (chiave non valida = non salvata); key vuota = rimuove."""
+    if request.method == "POST":
+        key = ((request.get_json(silent=True) or {}).get("key") or "").strip()
+        if key:
+            try:
+                veterans_umamoe.verify_key(key)
+            except ValueError as e:
+                return jsonify({"error": str(e)}), 400
+        data_updater.set_umamoe_api_key(DATA_DIR, key)
+    key = data_updater.get_umamoe_api_key(DATA_DIR)
+    return jsonify({"has_key": bool(key), "last4": key[-4:] if key else ""})
 
 
 @app.route("/api/veterans/import_umadump", methods=["POST"])
@@ -468,13 +541,10 @@ def api_veterans_import_umadump():
     veterans_umadump.parse_umadump e veterans.sync_imported_veterans.
     """
     payload = request.get_json(silent=True)
-    catalogs = {
-        kind: {s["id"]: s for s in data_updater.get_spark_list(DATA_DIR, f"spark_{name}.json")}
-        for kind, name in (("white", "skill"), ("race", "race"), ("blue", "blue"), ("pink", "pink"), ("green", "green"))
-    }
     try:
         parsed, skipped, full = veterans_umadump.parse_umadump(
-            payload, data_updater.get_card_characters(DATA_DIR), data_updater.get_saddle_races(DATA_DIR), catalogs,
+            payload, data_updater.get_card_characters(DATA_DIR), data_updater.get_saddle_races(DATA_DIR),
+            _spark_catalogs(),
         )
     except ValueError as e:
         return jsonify({"error": str(e)}), 400

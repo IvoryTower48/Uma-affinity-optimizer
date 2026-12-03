@@ -2576,3 +2576,68 @@ button, .mode-tab-button, .lang-button, .theme-button, .layout-button,
   .action-row > .control-actions { width: auto; }
   .min-aptitude-selects { flex-wrap: wrap; }
 }
+
+/* Chiave API uma.moe nelle Impostazioni e dialogo del codice allenatore. */
+.umamoe-key-row {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.umamoe-key-row input { flex: 1; min-width: 0; }
+
+.umamoe-key-status {
+  margin: 0;
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+}
+
+.umamoe-import-box { max-width: 460px; }
+
+.umamoe-trainer-input { width: 100%; box-sizing: border-box; }
+
+/* G1 vinte del veterano: tendina, chiusa mostra solo il totale. */
+.veteran-wins { margin-bottom: 1.2em; }  /* una riga vuota prima dei genitori */
+.veteran-wins summary { cursor: pointer; width: fit-content; }
+.veteran-wins p { margin: 0.2rem 0 0; }
+
+/* Popup veterani: due righe di bottoni, "Cancella" in fondo a destra. */
+.veterans-gametora-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.veteran-delete-selected { margin-left: auto; }
+
+/* Dettaglio veterano: personaggio, punteggio e affinita' sotto il nome. */
+.veteran-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.6rem;
+  margin: 0.35rem 0 0.2rem 0.3rem;
+}
+
+.veteran-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 0.05rem;
+}
+
+.veteran-stat-label {
+  font-size: var(--fs-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-faint);
+}
+
+.veteran-stat-value {
+  font-size: var(--fs-md);
+  font-weight: 600;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.veteran-stat-value.is-affinity { color: var(--primary-text); }
+
+.veteran-info-lines { margin: 0.3rem 0; }
+.veteran-info-lines .veteran-info-line { margin: 0.1rem 0; }

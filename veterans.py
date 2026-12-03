@@ -211,6 +211,34 @@ def sync_imported_veterans(data_dir, parsed_veterans: list, full: bool) -> tuple
     return veterans, stats
 
 
+def upsert_borrowed_veteran(data_dir, parsed: dict) -> tuple:
+    """Veterano in prestito da uma.moe (veterans_umamoe.parse_umamoe): un
+    trainer presta un solo genitore, quindi lo stesso trainer_id SOSTITUISCE
+    il record precedente (spark/nonni/G1 nuovi), tenendo l'id (piani salvati)
+    e il nome, se il personaggio e' lo stesso (rinomina dell'utente).
+    Ritorna (tutti i veterani, id, sostituito)."""
+    from veterans_umadump import default_name
+
+    veterans = get_veterans(data_dir)
+    trainer_id = parsed["source"]["trainer_id"]
+    record = {k: v for k, v in parsed.items() if k != "memo"}
+    for i, v in enumerate(veterans):
+        source = v.get("source") or {}
+        if source.get("type") == "umamoe" and source.get("trainer_id") == trainer_id:
+            # il giocatore ha cambiato genitore prestato: il vecchio nome mentirebbe
+            name = v["name"] if v["character"] == parsed["character"] else default_name(
+                parsed["character"], parsed["source"]["trainer_name"], 0)
+            veterans[i] = {"id": v["id"], "name": name, **record}
+            _save_veterans(data_dir, veterans)
+            return veterans, v["id"], True
+    count = sum(1 for v in veterans if v["character"] == parsed["character"])
+    new_id = uuid.uuid4().hex
+    veterans.append({"id": new_id, "name": default_name(parsed["character"], parsed["source"]["trainer_name"], count),
+                     **record})
+    _save_veterans(data_dir, veterans)
+    return veterans, new_id, False
+
+
 def delete_veteran(data_dir, veteran_id: str) -> bool:
     """Rimuove il veterano con quell'id. Ritorna True se trovato e rimosso,
     False se l'id non esisteva (nessun errore, il chiamante decide come

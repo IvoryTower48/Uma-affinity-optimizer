@@ -90,7 +90,7 @@ def fetch_inheritance(trainer_id, api_key: str, retries: int = 3) -> dict:
     riprova, rispettando Retry-After). Solleva ValueError con un messaggio
     per l'utente."""
     if not api_key:
-        raise ValueError("Manca la chiave API di uma.moe (umamoe_api_key in data/update_settings.json).")
+        raise ValueError("Manca la chiave API di uma.moe: inseriscila nelle Impostazioni (ingranaggio in alto).")
     params = {"search_type": "inheritance", "trainer_id": normalize_trainer_id(trainer_id)}
     for attempt in range(retries):
         try:
@@ -107,6 +107,12 @@ def fetch_inheritance(trainer_id, api_key: str, retries: int = 3) -> dict:
             raise ValueError(f"uma.moe ha risposto {resp.status_code}.")
         return resp.json()
     raise ValueError("uma.moe: troppe richieste, riprova piu' tardi.")
+
+
+def verify_key(api_key: str) -> None:
+    """ValueError se la chiave non funziona. Cerca un trainer inesistente:
+    con una chiave valida uma.moe risponde 200 con lista vuota."""
+    fetch_inheritance("000000000001", api_key, retries=1)
 
 
 def _self_check():
@@ -152,7 +158,7 @@ if __name__ == "__main__":
     if len(sys.argv) > 1:
         import data_updater
         DATA_DIR = "data"
-        key = data_updater._read_json(data_updater._update_settings_path(DATA_DIR), {}).get("umamoe_api_key")
+        key = data_updater.get_umamoe_api_key(DATA_DIR)
         catalogs = {kind: {s["id"]: s for s in data_updater.get_spark_list(DATA_DIR, f"spark_{name}.json")}
                     for kind, name in (("white", "skill"), ("race", "race"), ("blue", "blue"),
                                        ("pink", "pink"), ("green", "green"))}

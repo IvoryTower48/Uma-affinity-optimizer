@@ -64,6 +64,19 @@
         </div>
 
         <div class="settings-row settings-row-block">
+          <span class="settings-label" data-i18n="settings_umamoe_key">Chiave API uma.moe (veterani in prestito)</span>
+          <div class="umamoe-key-row">
+            <input type="password" id="umamoe-key-input" autocomplete="off" spellcheck="false" placeholder="uma_k_…">
+            <button type="button" id="umamoe-key-save-button" data-i18n="btn_umamoe_key_save">Salva</button>
+            <button type="button" id="umamoe-key-remove-button" class="modal-button-secondary" data-i18n="btn_umamoe_key_remove" hidden>Rimuovi</button>
+          </div>
+          <p id="umamoe-key-status" class="umamoe-key-status"></p>
+          <p class="auto-update-note"><span data-i18n="note_umamoe_key">Si crea dal tuo account uma.moe, in</span>
+            <a href="https://uma.moe/settings" target="_blank" rel="noopener">uma.moe/settings</a> (API Keys).
+            <span data-i18n="note_umamoe_key_local">Resta solo sul tuo PC.</span></p>
+        </div>
+
+        <div class="settings-row settings-row-block">
           <button type="button" id="meta-parents-open-button" data-i18n="btn_manage_meta_parents">Gestisci genitori meta…</button>
         </div>
       </div>
@@ -76,13 +89,21 @@
       <p class="modal-title" data-i18n="veterans_modal_title">Veterani</p>
       <p class="modal-intro" data-i18n="veterans_modal_intro">Genitori/nonni già allevati, con le loro spark: si riusano su più piani. Permanenti, salvati sul tuo PC.</p>
 
-      <div class="save-load-buttons veterans-gametora-buttons">
-        <button type="button" id="veterans-gametora-export-button" data-i18n="btn_veterans_gametora_export">Esporta veterani per Gametora</button>
-        <button type="button" id="veterans-gametora-import-button" data-i18n="btn_veterans_gametora_import">Importa veterani da Gametora</button>
-        <input type="file" id="veterans-gametora-import-file-input" accept="application/json" style="display:none">
-        <button type="button" id="veterans-umadump-import-button" data-i18n="btn_veterans_umadump_import">Importa veterani da umadump</button>
-        <input type="file" id="veterans-umadump-import-file-input" accept="application/json,.json" style="display:none">
-        <input type="file" id="veterans-any-import-file-input" accept="application/json,.json" style="display:none">
+      <!-- Riga 1: interscambio Gametora. Riga 2: import da umadump/uma.moe a
+           sinistra, cancellazione del veterano selezionato a destra. -->
+      <div class="veterans-gametora-buttons">
+        <div class="save-load-buttons">
+          <button type="button" id="veterans-gametora-export-button" data-i18n="btn_veterans_gametora_export">Esporta veterani per Gametora</button>
+          <button type="button" id="veterans-gametora-import-button" data-i18n="btn_veterans_gametora_import">Importa veterani da Gametora</button>
+          <input type="file" id="veterans-gametora-import-file-input" accept="application/json" style="display:none">
+        </div>
+        <div class="save-load-buttons">
+          <button type="button" id="veterans-umadump-import-button" data-i18n="btn_veterans_umadump_import">Importa veterani da umadump</button>
+          <input type="file" id="veterans-umadump-import-file-input" accept="application/json,.json" style="display:none">
+          <input type="file" id="veterans-any-import-file-input" accept="application/json,.json" style="display:none">
+          <button type="button" class="umamoe-import-open-button" data-i18n="btn_veterans_umamoe_import">Importa veterano da uma.moe</button>
+          <button type="button" id="veteran-delete-selected-button" class="veteran-delete-selected" data-i18n="btn_veteran_delete">Cancella dal tool il veterano selezionato</button>
+        </div>
       </div>
       <p id="veterans-gametora-status" class="warning" hidden></p>
 
@@ -147,6 +168,22 @@
       </div>
 
       <div id="veteran-import-list" class="veteran-picker-grid"></div>
+    </div>
+  </div>
+
+  <!-- Veterano in prestito (uma.moe): codice allenatore -> genitore che quel
+       giocatore presta. Dopo i modal veterani, cosi' si apre sopra di loro. -->
+  <div id="umamoe-import-modal" class="modal-overlay" hidden>
+    <div class="modal-box umamoe-import-box">
+      <p class="modal-title" data-i18n="umamoe_import_title">Importa veterano da uma.moe</p>
+      <p class="modal-intro" data-i18n="umamoe_import_intro">Inserisci il codice allenatore del giocatore: viene importato il genitore che presta, con i suoi nonni. Lo stesso codice aggiorna il veterano già importato.</p>
+      <input type="text" id="veterans-umamoe-trainer-input" class="umamoe-trainer-input" inputmode="numeric" maxlength="15" autocomplete="off"
+             data-i18n-placeholder="veterans_umamoe_placeholder" placeholder="Codice allenatore (12 cifre)">
+      <p id="umamoe-import-status" class="warning" hidden></p>
+      <div class="modal-actions">
+        <button type="button" id="umamoe-import-cancel-button" class="modal-button-secondary" data-i18n="btn_cancel">Annulla</button>
+        <button type="button" id="veterans-umamoe-import-button" data-i18n="btn_umamoe_import_confirm">Importa</button>
+      </div>
     </div>
   </div>
 
@@ -252,9 +289,10 @@
             <input type="file" id="gametora-import-file-input" accept="application/json" style="display:none">
           </div>
           <div class="save-load-buttons owned-gametora-buttons owned-io-row">
-            <span class="owned-io-label" data-i18n="label_owned_io_veterans">Veterani (umadump)</span>
+            <span class="owned-io-label" data-i18n="label_owned_io_veterans">Veterani (umadump, uma.moe)</span>
             <button type="button" class="veterans-file-import-button" data-i18n="btn_veterans_file_import">Importa collezione veterani da file (umadump)</button>
             <button type="button" class="veterans-file-import-button" data-single="1" data-i18n="btn_veteran_single_file_import">Importa veterano singolo da file (umadump)</button>
+            <button type="button" class="umamoe-import-open-button" data-i18n="btn_veterans_umamoe_import">Importa veterano da uma.moe</button>
           </div>
           <p id="gametora-import-status" class="warning" hidden></p>
           <p class="warning veterans-file-import-status" hidden></p>

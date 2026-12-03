@@ -239,12 +239,15 @@ const I18N = {
     veterans_empty: "Nessun veterano salvato ancora.",
     btn_import_veteran: "Aggiungi veterano",
     label_owned_io_collection: "Collezione (Gametora)",
-    label_owned_io_veterans: "Veterani (umadump)",
+    label_owned_io_veterans: "Veterani (umadump, uma.moe)",
     btn_veterans_topbar: "Veterani",
     btn_veteran_add_to_ace: "Aggiungi all'ace",
     ace_conflict_self: "Non può essere genitore di se stesso (Ace {ace}, varianti comprese).",
     ace_conflict_both_parents: "È già l'altro genitore di Ace {ace} (varianti comprese).",
-    btn_veteran_delete: "Cancella veterano",
+    btn_veteran_delete: "Cancella dal tool il veterano selezionato",
+    veteran_stat_character: "Personaggio",
+    veteran_stat_score: "Punteggio",
+    veteran_stat_affinity: "Affinità (senza ace)",
     veteran_delete_confirm: "Cancellare definitivamente {name}? Non si può annullare: andrebbe reimportato.",
     opt_veterans_sort_affinity: "Affinità",
     veteran_affinity_short: "· aff. {total}",
@@ -272,13 +275,38 @@ const I18N = {
     btn_veteran_single_file_import: "Importa veterano singolo da file (umadump)",
     veterans_umadump_import_success: "Import da umadump: {added} aggiunti, {unchanged} già presenti, {removed} rimossi (non più nel file), {skipped} saltati (personaggio non riconosciuto).",
     veterans_search_placeholder: "Cerca per nome…",
+    veterans_umamoe_placeholder: "Codice allenatore (12 cifre)",
+    btn_veterans_umamoe_import: "Importa veterano da uma.moe",
+    umamoe_import_title: "Importa veterano da uma.moe",
+    umamoe_import_intro: "Inserisci il codice allenatore del giocatore: viene importato il genitore che presta, con i suoi nonni. Lo stesso codice aggiorna il veterano già importato.",
+    btn_umamoe_import_confirm: "Importa",
+    btn_veteran_umamoe_refresh: "Aggiorna da uma.moe",
+    btn_veterans_umamoe_refresh_all: "Aggiorna tutti da uma.moe",
+    veterans_umamoe_refreshing_all: "Aggiorno {count} veterani da uma.moe…",
+    veterans_umamoe_refresh_all_done: "Aggiornati {updated} veterani da uma.moe.",
+    veterans_umamoe_refresh_all_failed: "Non aggiornati: {list}",
+    settings_umamoe_key: "Chiave API uma.moe (veterani in prestito)",
+    btn_umamoe_key_save: "Salva",
+    btn_umamoe_key_remove: "Rimuovi",
+    note_umamoe_key: "Si crea dal tuo account uma.moe, in",
+    note_umamoe_key_local: "Resta solo sul tuo PC.",
+    umamoe_key_none: "Nessuna chiave salvata: senza chiave non si importano veterani da uma.moe.",
+    umamoe_key_saved: "Chiave salvata (…{last4}).",
+    umamoe_key_verified: "Chiave verificata e salvata (…{last4}).",
+    umamoe_key_checking: "Verifico la chiave…",
+    umamoe_key_remove_confirm: "Rimuovere la chiave API di uma.moe da questo PC?",
+    veterans_umamoe_loading: "Scarico da uma.moe…",
+    veterans_umamoe_added: "Aggiunto {name}, in prestito da {trainer}.",
+    veterans_umamoe_replaced: "Aggiornato {name}, in prestito da {trainer}.",
+    veteran_info_borrowed: "In prestito da {trainer} ({id})",
+    veteran_info_fetched: "Aggiornato nel tool il {date}",
     opt_veterans_sort_added: "Ordine di inserimento",
     opt_veterans_sort_name: "Nome",
     opt_veterans_sort_created: "Più recenti",
     opt_veterans_sort_score: "Punteggio",
     veteran_info_score: "Punteggio {score}",
-    veteran_info_created: "creato il {date}",
-    veteran_info_locked: "bloccato",
+    veteran_info_created: "Creato il {date}",
+    veteran_info_locked: "Bloccato",
     veteran_won_races_none: "nessuna",
     veteran_sparks_blue: "Blu",
     veteran_sparks_pink: "Rosa",
@@ -519,12 +547,15 @@ const I18N = {
     veterans_empty: "No veterans saved yet.",
     btn_import_veteran: "Add veteran",
     label_owned_io_collection: "Collection (Gametora)",
-    label_owned_io_veterans: "Veterans (umadump)",
+    label_owned_io_veterans: "Veterans (umadump, uma.moe)",
     btn_veterans_topbar: "Veterans",
     btn_veteran_add_to_ace: "Add to ace",
     ace_conflict_self: "Cannot be its own parent (Ace {ace}, variants included).",
     ace_conflict_both_parents: "Already the other parent of Ace {ace} (variants included).",
-    btn_veteran_delete: "Delete veteran",
+    btn_veteran_delete: "Delete selected veteran from tool",
+    veteran_stat_character: "Character",
+    veteran_stat_score: "Score",
+    veteran_stat_affinity: "Affinity (without ace)",
     veteran_delete_confirm: "Permanently delete {name}? This cannot be undone: it would have to be imported again.",
     opt_veterans_sort_affinity: "Affinity",
     veteran_affinity_short: "· aff. {total}",
@@ -552,13 +583,38 @@ const I18N = {
     btn_veteran_single_file_import: "Import single veteran from file (umadump)",
     veterans_umadump_import_success: "umadump import: {added} added, {unchanged} already present, {removed} removed (no longer in the file), {skipped} skipped (character not recognized).",
     veterans_search_placeholder: "Search by name…",
+    veterans_umamoe_placeholder: "Trainer ID (12 digits)",
+    btn_veterans_umamoe_import: "Import veteran from uma.moe",
+    umamoe_import_title: "Import veteran from uma.moe",
+    umamoe_import_intro: "Enter the player's trainer ID: the parent they lend is imported, with its grandparents. The same ID updates the veteran already imported.",
+    btn_umamoe_import_confirm: "Import",
+    btn_veteran_umamoe_refresh: "Update from uma.moe",
+    btn_veterans_umamoe_refresh_all: "Update all from uma.moe",
+    veterans_umamoe_refreshing_all: "Updating {count} veterans from uma.moe…",
+    veterans_umamoe_refresh_all_done: "Updated {updated} veterans from uma.moe.",
+    veterans_umamoe_refresh_all_failed: "Not updated: {list}",
+    settings_umamoe_key: "uma.moe API key (borrowed veterans)",
+    btn_umamoe_key_save: "Save",
+    btn_umamoe_key_remove: "Remove",
+    note_umamoe_key: "Create it from your uma.moe account, in",
+    note_umamoe_key_local: "It stays on your PC only.",
+    umamoe_key_none: "No key saved: without a key you can't import veterans from uma.moe.",
+    umamoe_key_saved: "Key saved (…{last4}).",
+    umamoe_key_verified: "Key verified and saved (…{last4}).",
+    umamoe_key_checking: "Checking the key…",
+    umamoe_key_remove_confirm: "Remove the uma.moe API key from this PC?",
+    veterans_umamoe_loading: "Downloading from uma.moe…",
+    veterans_umamoe_added: "Added {name}, borrowed from {trainer}.",
+    veterans_umamoe_replaced: "Updated {name}, borrowed from {trainer}.",
+    veteran_info_borrowed: "Borrowed from {trainer} ({id})",
+    veteran_info_fetched: "Updated in the tool on {date}",
     opt_veterans_sort_added: "Order added",
     opt_veterans_sort_name: "Name",
     opt_veterans_sort_created: "Most recent",
     opt_veterans_sort_score: "Score",
     veteran_info_score: "Score {score}",
-    veteran_info_created: "created {date}",
-    veteran_info_locked: "locked",
+    veteran_info_created: "Created {date}",
+    veteran_info_locked: "Locked",
     veteran_won_races_none: "none",
     veteran_sparks_blue: "Blue",
     veteran_sparks_pink: "Pink",
@@ -713,6 +769,14 @@ const SERVER_MESSAGE_TRANSLATIONS = [
     m => `The same character cannot be both parent 1 and 2 of the same ace: '${m[1]}' / '${m[2]}'.`],
   [/^Il file contiene (\d+) veterani: /,
     m => `The file contains ${m[1]} veterans: for a full inventory use "Import veteran collection from file".`],
+  [/^Il codice allenatore deve avere 12 cifre\.$/, () => "The trainer ID must have 12 digits."],
+  [/^Nessun veterano prestabile trovato per questo codice allenatore\.$/,
+    () => "No borrowable veteran found for this trainer ID."],
+  [/^Manca la chiave API di uma\.moe/,
+    () => "The uma.moe API key is missing: enter it in Settings (gear at the top)."],
+  [/^Chiave API di uma\.moe non valida o revocata\.$/, () => "The uma.moe API key is invalid or revoked."],
+  [/^uma\.moe: troppe richieste/, () => "uma.moe: too many requests, try again later."],
+  [/^uma\.moe non raggiungibile/, () => "uma.moe is unreachable."],
   [/^Il file non sembra un export di umadump/,
     () => "The file doesn't look like a umadump export (trained_chara_data.json)."],
   [/^Personaggio '(.+?)' non trovato( \(con il filtro Global attivo\))?\.$/,
@@ -829,6 +893,7 @@ const langToggle = makeToggleControl(
     buildRentalSparkPanel();
     populateAceConditions();
     rerenderLastRun();
+    if (lastUmamoeKeyState) showUmamoeKeyState(...lastUmamoeKeyState);
   },
 );
 
@@ -3779,6 +3844,54 @@ autoUpdateCheckbox.addEventListener("change", () => {
   });
 });
 
+// Chiave API uma.moe (Impostazioni): il server la verifica prima di salvarla e
+// non la rimanda mai intera, solo le ultime 4 cifre.
+const umamoeKeyInput = document.getElementById("umamoe-key-input");
+const umamoeKeySaveButton = document.getElementById("umamoe-key-save-button");
+const umamoeKeyRemoveButton = document.getElementById("umamoe-key-remove-button");
+const umamoeKeyStatus = document.getElementById("umamoe-key-status");
+
+var lastUmamoeKeyState = null;  // var: letta dal cambio lingua, definito prima di questa riga
+
+function showUmamoeKeyState(data, verified = false) {
+  lastUmamoeKeyState = [data, verified];
+  umamoeKeyStatus.textContent = data.has_key
+    ? t(verified ? "umamoe_key_verified" : "umamoe_key_saved", { last4: data.last4 }) : t("umamoe_key_none");
+  umamoeKeyRemoveButton.hidden = !data.has_key;
+}
+
+async function saveUmamoeKey(key) {
+  umamoeKeySaveButton.disabled = true;
+  umamoeKeyStatus.textContent = t("umamoe_key_checking");
+  try {
+    const resp = await fetch("/api/umamoe_key", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ key }),
+    });
+    const data = await resp.json();
+    if (!resp.ok) {
+      umamoeKeyStatus.textContent = translateServerMessage(data.error) || t("error_unknown");
+      return;
+    }
+    umamoeKeyInput.value = "";
+    showUmamoeKeyState(data, true);
+  } finally {
+    umamoeKeySaveButton.disabled = false;
+  }
+}
+
+fetch("/api/umamoe_key").then(r => r.json()).then(showUmamoeKeyState).catch(() => {});
+umamoeKeySaveButton.addEventListener("click", () => {
+  if (umamoeKeyInput.value.trim()) saveUmamoeKey(umamoeKeyInput.value.trim());
+});
+umamoeKeyInput.addEventListener("keydown", e => {
+  if (e.key === "Enter" && umamoeKeyInput.value.trim()) saveUmamoeKey(umamoeKeyInput.value.trim());
+});
+umamoeKeyRemoveButton.addEventListener("click", () => {
+  if (confirm(t("umamoe_key_remove_confirm"))) saveUmamoeKey("");
+});
+
 // --- Modal genitori meta (personalizzabile da UI, persistito sul server) --
 // Stato di lavoro separato da qualunque altra cosa: si ricarica da
 // /api/meta_parents ogni volta che il modal si apre, cosi' Annulla scarta
@@ -3863,6 +3976,7 @@ const sparkCatalog = { race: [], white: [] };
 let sparkCatalogLoaded = false;
 
 let raceLabels = {};  // race_id -> nome leggibile, per le G1 vinte dei veterani importati
+let raceOrder = {};   // race_id -> posizione nel calendario (anno, mese, turno)
 
 async function loadSparkCatalog() {
   if (sparkCatalogLoaded) return;
@@ -3872,7 +3986,9 @@ async function loadSparkCatalog() {
   ]);
   sparkCatalog.race = [...race].sort((a, b) => a.name_en.localeCompare(b.name_en));
   sparkCatalog.white = [...white].sort((a, b) => a.name_en.localeCompare(b.name_en));
-  raceLabels = await fetch("/api/race_labels").then(r => r.json());
+  const labels = await fetch("/api/race_labels").then(r => r.json());
+  raceLabels = Object.fromEntries(labels);
+  raceOrder = Object.fromEntries(labels.map(([id], i) => [id, i]));
   sparkCatalogLoaded = true;
 }
 
@@ -4068,6 +4184,7 @@ function buildImportedSparkInfo(entity) {
 function renderVeteranDetail() {
   veteranDetailEl.innerHTML = "";
   const v = veteransCache.find(x => x.id === selectedVeteranId);
+  document.getElementById("veteran-delete-selected-button").disabled = !v;
   if (!v) return;
 
   const row = document.createElement("div");
@@ -4077,11 +4194,28 @@ function renderVeteranDetail() {
   nameInput.className = "veteran-row-name-input";
   nameInput.value = v.name;
   nameInput.addEventListener("change", () => saveVeteranName(v.id, nameInput.value));
-  const charLabel = document.createElement("span");
-  charLabel.className = "veteran-row-counts";
-  charLabel.textContent = formatCharacterName(v.character);
-  row.append(nameInput, charLabel, buildVeteranScore(v));
+  row.append(nameInput);
   veteranDetailEl.appendChild(row);
+
+  // Personaggio, punteggio e affinita' sotto il nome, come etichetta + valore.
+  const stats = document.createElement("div");
+  stats.className = "veteran-stats";
+  const addStat = (labelKey, value, extraClass) => {
+    const stat = document.createElement("div");
+    stat.className = "veteran-stat";
+    const label = document.createElement("span");
+    label.className = "veteran-stat-label";
+    label.textContent = t(labelKey);
+    const val = document.createElement("span");
+    val.className = "veteran-stat-value" + (extraClass ? ` ${extraClass}` : "");
+    if (value instanceof Node) val.append(value); else val.textContent = value;
+    stat.append(label, val);
+    stats.appendChild(stat);
+  };
+  addStat("veteran_stat_character", formatCharacterName(v.character));
+  if (v.rank_score != null) addStat("veteran_stat_score", `${veteranRankLabel(v.rank)} ${v.rank_score}`);
+  if (v.affinity) addStat("veteran_stat_affinity", String(v.affinity.total), "is-affinity");
+  veteranDetailEl.appendChild(stats);
 
   const actions = document.createElement("div");
   actions.className = "veteran-actions";
@@ -4101,44 +4235,61 @@ function renderVeteranDetail() {
     const [aceIndex, role] = targetSelect.value.split(":");
     addVeteranToAce(v, aceIndex, role);
   });
-  const deleteBtn = document.createElement("button");
-  deleteBtn.type = "button";
-  deleteBtn.className = "modal-button-secondary";
-  deleteBtn.textContent = t("btn_veteran_delete");
-  deleteBtn.addEventListener("click", () => {
-    if (confirm(t("veteran_delete_confirm", { name: v.name }))) deleteVeteran(v.id);
-  });
-  actions.append(targetSelect, addBtn, deleteBtn);
+  actions.append(targetSelect, addBtn);
+  if (v.source && v.source.type === "umamoe") {
+    const refreshBtn = document.createElement("button");
+    refreshBtn.type = "button";
+    refreshBtn.className = "modal-button-secondary";
+    refreshBtn.textContent = t("btn_veteran_umamoe_refresh");
+    refreshBtn.addEventListener("click", () => refreshUmamoeVeteran(v.source.trainer_id, refreshBtn));
+    const refreshAllBtn = document.createElement("button");
+    refreshAllBtn.type = "button";
+    refreshAllBtn.className = "modal-button-secondary";
+    refreshAllBtn.textContent = t("btn_veterans_umamoe_refresh_all");
+    refreshAllBtn.addEventListener("click", () => refreshAllUmamoeVeterans(refreshAllBtn));
+    actions.append(refreshBtn, refreshAllBtn);
+  }
   veteranDetailEl.appendChild(actions);
 
-  if (v.created_at || v.is_locked) {
-    const info = document.createElement("p");
-    info.className = "veteran-info-line";
+  const borrowed = v.source && v.source.type === "umamoe" ? v.source : null;
+  if (v.created_at || v.is_locked || borrowed) {
+    const info = document.createElement("div");
+    info.className = "veteran-info-lines";
     const parts = [];
+    if (borrowed) {
+      parts.push(t("veteran_info_borrowed", { trainer: borrowed.trainer_name || "?", id: borrowed.trainer_id }));
+      if (borrowed.fetched_at) parts.push(t("veteran_info_fetched", { date: borrowed.fetched_at.slice(0, 10) }));
+    }
     if (v.created_at) parts.push(t("veteran_info_created", { date: v.created_at.slice(0, 10) }));
     if (v.is_locked) parts.push(t("veteran_info_locked"));
-    info.textContent = parts.join(" · ");
+    parts.forEach(text => {  // una riga per informazione
+      const line = document.createElement("p");
+      line.className = "veteran-info-line";
+      line.textContent = text;
+      info.appendChild(line);
+    });
     veteranDetailEl.appendChild(info);
   }
 
   veteranDetailEl.appendChild(buildSparkChips(v.white_sparks, v.race_sparks));
   veteranDetailEl.appendChild(buildImportedSparkInfo(v));
 
-  // G1 vinte: una volta sola, sul veterano (= futuro genitore).
+  // G1 vinte: una volta sola, sul veterano (= futuro genitore). Tendina
+  // chiusa = solo il totale; aperta = elenco in ordine di calendario.
   if (v.won_races) {
-    const wins = document.createElement("p");
-    wins.className = "veteran-info-line";
-    wins.textContent = `${t("veteran_won_races")}: ` + (v.won_races.length
-      ? v.won_races.map(r => raceLabels[r] || r).join(", ") : t("veteran_won_races_none"));
+    const wins = document.createElement("details");
+    wins.className = "veteran-info-line veteran-wins";
+    const summary = document.createElement("summary");
+    summary.textContent = `${t("veteran_won_races")}: ${v.won_races.length}`;
+    wins.appendChild(summary);
+    const list = document.createElement("p");
+    list.textContent = v.won_races.length
+      ? [...v.won_races].sort((a, b) => (raceOrder[a] ?? 1e9) - (raceOrder[b] ?? 1e9))
+          .map(r => raceLabels[r] || r).join(", ")
+      : t("veteran_won_races_none");
+    wins.appendChild(list);
     veteranDetailEl.appendChild(wins);
   }
-  if (v.affinity) {
-    const aff = document.createElement("p");
-    aff.className = "veteran-lineage-line";
-    aff.textContent = t("veteran_lineage_total", { total: v.affinity.total });
-    veteranDetailEl.appendChild(aff);
-  }
-
   const parentsTitle = document.createElement("p");
   parentsTitle.className = "veteran-parents-title";
   parentsTitle.textContent = t("veteran_parents_title");
@@ -4237,6 +4388,13 @@ async function deleteVeteran(id) {
   await loadVeterans();
 }
 
+// "Cancella dal tool il veterano selezionato" (riga dei bottoni import/export).
+const veteranDeleteSelectedButton = document.getElementById("veteran-delete-selected-button");
+veteranDeleteSelectedButton.addEventListener("click", () => {
+  const v = veteransCache.find(x => x.id === selectedVeteranId);
+  if (v && confirm(t("veteran_delete_confirm", { name: v.name }))) deleteVeteran(v.id);
+});
+
 veteransOpenButton.addEventListener("click", openVeteransModal);
 veteransCloseButton.addEventListener("click", closeVeteransModal);
 veteransModal.addEventListener("click", event => {
@@ -4306,6 +4464,115 @@ veteransGametoraImportFileInput.addEventListener("change", () => {
   };
   reader.readAsText(file);
 });
+
+// Veterano in prestito da uma.moe: codice allenatore -> genitore prestabile
+// (vedi /api/veterans/import_umamoe). Dialogo aperto dai bottoni accanto agli
+// altri import veterani; dopo l'import mostra il dettaglio del veterano.
+const umamoeImportModal = document.getElementById("umamoe-import-modal");
+const umamoeImportStatus = document.getElementById("umamoe-import-status");
+const veteransUmamoeInput = document.getElementById("veterans-umamoe-trainer-input");
+const veteransUmamoeButton = document.getElementById("veterans-umamoe-import-button");
+
+function showUmamoeImportStatus(message) {
+  umamoeImportStatus.textContent = message;
+  umamoeImportStatus.hidden = !message;
+}
+
+function closeUmamoeImportModal() {
+  umamoeImportModal.hidden = true;
+}
+
+document.querySelectorAll(".umamoe-import-open-button").forEach(btn => btn.addEventListener("click", () => {
+  veteransUmamoeInput.value = "";
+  showUmamoeImportStatus("");
+  umamoeImportModal.hidden = false;
+  veteransUmamoeInput.focus();
+}));
+document.getElementById("umamoe-import-cancel-button").addEventListener("click", closeUmamoeImportModal);
+umamoeImportModal.addEventListener("click", event => {
+  if (event.target === umamoeImportModal) closeUmamoeImportModal();
+});
+
+// POST import_umamoe; ritorna la risposta o lancia Error col messaggio gia' tradotto.
+async function postUmamoeImport(trainerId) {
+  const resp = await fetch("/api/veterans/import_umamoe", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ trainer_id: trainerId }),
+  });
+  const data = await resp.json();
+  if (!resp.ok) throw new Error(translateServerMessage(data.error) || t("error_unknown"));
+  veteransCache = data.veterans;
+  populateAceConditions();
+  return data;
+}
+
+function umamoeImportMessage(data) {
+  const v = veteransCache.find(x => x.id === data.veteran_id);
+  return t(data.replaced ? "veterans_umamoe_replaced" : "veterans_umamoe_added",
+    { name: v.name, trainer: v.source.trainer_name || v.source.trainer_id });
+}
+
+async function importUmamoeVeteran() {
+  const trainerId = veteransUmamoeInput.value.trim();
+  if (!trainerId) return;
+  veteransUmamoeButton.disabled = true;
+  showUmamoeImportStatus(t("veterans_umamoe_loading"));
+  try {
+    const data = await postUmamoeImport(trainerId);
+    closeUmamoeImportModal();
+    selectedVeteranId = data.veteran_id;
+    veteransSearchInput.value = "";
+    await openVeteransModal();
+    const selectedItem = veteransListEl.querySelector(".veteran-list-item.selected");
+    if (selectedItem) selectedItem.scrollIntoView({ block: "nearest" });
+    showVeteransGametoraStatus(umamoeImportMessage(data));
+  } catch (err) {
+    showUmamoeImportStatus(err.message);
+  } finally {
+    veteransUmamoeButton.disabled = false;
+  }
+}
+
+veteransUmamoeButton.addEventListener("click", importUmamoeVeteran);
+veteransUmamoeInput.addEventListener("keydown", e => { if (e.key === "Enter") importUmamoeVeteran(); });
+
+// Dal dettaglio del veterano in prestito: aggiorna lui solo o tutti i prestiti.
+async function refreshUmamoeVeteran(trainerId, button) {
+  button.disabled = true;
+  showVeteransGametoraStatus(t("veterans_umamoe_loading"));
+  try {
+    const data = await postUmamoeImport(trainerId);
+    renderVeteransList();
+    showVeteransGametoraStatus(umamoeImportMessage(data));
+  } catch (err) {
+    showVeteransGametoraStatus(err.message);
+    button.disabled = false;
+  }
+}
+
+async function refreshAllUmamoeVeterans(button) {
+  const count = veteransCache.filter(v => v.source && v.source.type === "umamoe").length;
+  button.disabled = true;
+  showVeteransGametoraStatus(t("veterans_umamoe_refreshing_all", { count }));
+  try {
+    const resp = await fetch("/api/veterans/refresh_umamoe", { method: "POST" });
+    const data = await resp.json();
+    veteransCache = data.veterans;
+    populateAceConditions();
+    renderVeteransList();
+    let message = t("veterans_umamoe_refresh_all_done", { updated: data.updated });
+    if (data.failed.length) {
+      message += " " + t("veterans_umamoe_refresh_all_failed", {
+        list: data.failed.map(f => `${f.name} (${translateServerMessage(f.error)})`).join("; "),
+      });
+    }
+    showVeteransGametoraStatus(message);
+  } catch (err) {
+    showVeteransGametoraStatus(t("veterans_gametora_import_error", { message: err.message }));
+    button.disabled = false;
+  }
+}
 
 // Import da umadump (trained_chara_data.json): inventario completo
 // (sincronizzato) o un singolo veterano -- la differenza la fa il server dal

@@ -1303,6 +1303,23 @@ def set_auto_update_enabled(data_dir: str, enabled: bool) -> None:
     path.write_text(json.dumps(settings, indent=2))
 
 
+def get_umamoe_api_key(data_dir: str) -> str:
+    """Chiave API personale di uma.moe (veterani in prestito), '' se assente."""
+    return _read_json(_update_settings_path(data_dir), {}).get("umamoe_api_key") or ""
+
+
+def set_umamoe_api_key(data_dir: str, key: str) -> None:
+    """Salva (o con '' rimuove) la chiave, conservando le altre impostazioni."""
+    path = _update_settings_path(data_dir)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    settings = _read_json(path, {})
+    if key:
+        settings["umamoe_api_key"] = key
+    else:
+        settings.pop("umamoe_api_key", None)
+    path.write_text(json.dumps(settings, indent=2))
+
+
 def _meta_parents_path(data_dir: str) -> Path:
     return Path(data_dir) / "meta_parents.json"
 
