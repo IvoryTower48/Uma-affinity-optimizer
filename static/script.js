@@ -181,6 +181,16 @@ const I18N = {
     th_rental_rotation: "Rotazione",
     rental_show_loop: "Mostra loop",
     rental_calc_auto: "Ricerca del miglior genitore in corso (fino a 20 secondi)...",
+    rental_calc_veterans: "Ricerca del miglior veterano in corso (fino a un minuto)...",
+    rental_conditions_intro: "Il tool cerca il genitore tra i tuoi veterani: il miglior veterano posseduto e il miglior veterano in prestito da uma.moe, ciascuno con i suoi nonni, le sue G1 vinte e le sue pink spark. Condizioni facoltative che ogni veterano deve rispettare:",
+    rental_tab_owned: "Veterano posseduto",
+    rental_tab_borrowed: "Veterano in prestito (uma.moe)",
+    rental_no_owned: "Nessun veterano posseduto rispetta i filtri (Global, condizioni spark, personaggi fissi).",
+    rental_no_borrowed: "Nessun veterano in prestito rispetta i filtri. Per aggiungerne uno usa \"Importa veterano da uma.moe\".",
+    rental_veteran_line: "Veterano: {name} · Nonni: {gps}",
+    rental_veteran_ranking_label: "Veterani migliori",
+    th_rental_veteran: "Veterano",
+    rental_veteran_shown: "mostrato",
     label_rental_anchor: "Genitore preso in prestito",
     label_rental_gp_a: "Nonno/a 1 (opzionale)",
     label_rental_gp_b: "Nonno/a 2 (opzionale)",
@@ -497,6 +507,16 @@ const I18N = {
     th_rental_rotation: "Rotation",
     rental_show_loop: "Show loop",
     rental_calc_auto: "Searching for the best parent (up to 20 seconds)...",
+    rental_calc_veterans: "Searching for the best veteran (up to a minute)...",
+    rental_conditions_intro: "The tool picks the parent among your veterans: the best owned veteran and the best veteran borrowed from uma.moe, each with its own grandparents, won G1s and pink sparks. Optional conditions every veteran must meet:",
+    rental_tab_owned: "Owned veteran",
+    rental_tab_borrowed: "Borrowed veteran (uma.moe)",
+    rental_no_owned: "No owned veteran matches the filters (Global, spark conditions, fixed characters).",
+    rental_no_borrowed: "No borrowed veteran matches the filters. To add one use \"Import veteran from uma.moe\".",
+    rental_veteran_line: "Veteran: {name} · Grandparents: {gps}",
+    rental_veteran_ranking_label: "Best veterans",
+    th_rental_veteran: "Veteran",
+    rental_veteran_shown: "shown",
     label_rental_anchor: "Rental parent",
     label_rental_gp_a: "Grandparent 1 (optional)",
     label_rental_gp_b: "Grandparent 2 (optional)",
@@ -871,6 +891,7 @@ function rerenderLastRun() {
   if (!lastRun) return;
   if (lastRun.type === "top4") renderTop4(lastRun.data);
   else if (lastRun.type === "loop") renderLoop(lastRun.data);
+  else if (lastRun.type === "rental") renderRentalResult(lastRun.data);
   else if (lastRun.type === "ace") renderAcePlan(lastRun.data);
 }
 
@@ -907,7 +928,7 @@ const langToggle = makeToggleControl(
     applyStaticTranslations();
     populateMustIncludeSelects();
     buildRentalSparkPanel();
-    populateAceConditions();
+    populateSuggestConditions();
     rerenderLastRun();
     if (lastUmamoeKeyState) showUmamoeKeyState(...lastUmamoeKeyState);
   },
@@ -3344,6 +3365,7 @@ function buildRentalAlternatives(data) {
 }
 
 function renderRentalResult(data) {
+  if (data.veteran_mode) return renderRentalVeteranResult(data);
   lastRun = { type: "rental", data };
   disablePdfButton();  // il rental loop non produce la struttura richiesta dal PDF (fuori scope)
   results.innerHTML = renderWarning(data.warning);
@@ -3409,6 +3431,152 @@ function renderRentalResult(data) {
   setTimelineTab("original", t("tab_original"), data.calendar_matrix, timelineMembers, true, timelineMembers.length - 1);
 }
 
+// --- Rental modalita' Veterani (fase 6, 2026-12-04) -----------------------
+// Due tab: miglior veterano posseduto e miglior prestito (uma.moe), ognuno col
+// suo loop, la classifica dei veterani migliori e il calendario. "Mostra
+// loop" ricalcola solo quel veterano (veteran_ids = [id]) e tiene la
+// classifica e l'altro tab del calcolo completo.
+let rentalVeteranTab = "owned";
+let rentalVeteranOverride = null;  // {group, id}: prossimo runQuery = un solo veterano
+
+function veteranNameById(id) {
+  const v = veteransCache.find(x => x.id === id);
+  return v ? v.name : id;
+}
+
+function renderRentalVeteranResult(data) {
+  lastRun = { type: "rental", data };
+  disablePdfButton();
+  results.innerHTML = renderWarning(data.warning);
+  debugPanel.innerHTML = "";
+  debugPanel.hidden = true;
+
+  const tabs = document.createElement("div");
+  tabs.className = "ace-tabs rental-veteran-tabs";
+  tabs.setAttribute("role", "tablist");
+  const content = document.createElement("div");
+  ["owned", "borrowed"].forEach(group => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "ace-tab-button";
+    btn.setAttribute("role", "tab");
+    btn.dataset.group = group;
+    btn.textContent = t(`rental_tab_${group}`);
+    btn.addEventListener("click", () => {
+      rentalVeteranTab = group;
+      showTab();
+    });
+    tabs.appendChild(btn);
+  });
+  function showTab() {
+    tabs.querySelectorAll("button").forEach(b => {
+      const on = b.dataset.group === rentalVeteranTab;
+      b.classList.toggle("mode-tab-active", on);
+      b.setAttribute("aria-selected", on ? "true" : "false");
+    });
+    renderRentalVeteranGroup(data, rentalVeteranTab, content);
+  }
+  results.appendChild(tabs);
+  results.appendChild(content);
+  showTab();
+}
+
+function renderRentalVeteranGroup(data, group, container) {
+  container.innerHTML = "";
+  resetTimelineTabs();
+  const block = data[group];
+  if (!block) {
+    const note = document.createElement("p");
+    note.className = "warning";
+    note.textContent = t(`rental_no_${group}`);
+    container.appendChild(note);
+    return;
+  }
+  // classifica del calcolo completo: migliore + alternative (tenuta da "Mostra loop")
+  if (!block.ranking) {
+    block.ranking = [block, ...(block.alternatives || [])].map(r => ({
+      veteran_id: r.veteran_id, anchor: r.anchor, members: r.members, total_loop_affinity: r.total_loop_affinity,
+    }));
+  }
+
+  const headingRow = document.createElement("div");
+  headingRow.className = "section-heading-row";
+  const h2 = document.createElement("h2");
+  h2.textContent = t("rental_heading", { name: formatCharacterName(block.anchor) });
+  headingRow.appendChild(h2);
+  headingRow.appendChild(buildInspirationLegend());
+  container.appendChild(headingRow);
+
+  const vetLine = document.createElement("p");
+  vetLine.className = "field-intro";
+  const gps = [block.anchor_gp_a, block.anchor_gp_b].filter(Boolean).map(formatCharacterName).join(", ");
+  vetLine.textContent = t("rental_veteran_line", { name: veteranNameById(block.veteran_id), gps: gps || "—" });
+  container.appendChild(vetLine);
+
+  const totalLine = document.createElement("p");
+  totalLine.className = "total-loop-affinity";
+  totalLine.innerHTML = `${t("rental_total_label")}: <strong>${block.total_loop_affinity}</strong>`;
+  container.appendChild(totalLine);
+
+  container.appendChild(
+    layoutMode === "classic" ? buildCycleTable(block.cycles) : buildGenealogyCards(block.cycles),
+  );
+  buildIndependentTrainingSection(block.cycles, container);
+  container.appendChild(buildRentalVeteranRanking(block, group));
+
+  const timelineMembers = [...block.members, block.anchor];
+  setTimelineTab("original", t("tab_original"), block.calendar_matrix, timelineMembers, true, timelineMembers.length - 1);
+}
+
+function buildRentalVeteranRanking(block, group) {
+  const box = document.createElement("div");
+  box.className = "rental-alternatives";
+  if (block.ranking.length < 2) return box;
+  const label = document.createElement("p");
+  label.textContent = t("rental_veteran_ranking_label");
+  box.appendChild(label);
+  const table = document.createElement("table");
+  table.className = "gp-suggestions-table";
+  table.createTHead().innerHTML = `<tr><th></th><th>${t("th_rental_veteran")}</th>` +
+    `<th>${t("th_rental_rotation")}</th><th>${t("rental_total_label")}</th><th></th></tr>`;
+  const tbody = document.createElement("tbody");
+  block.ranking.forEach((row, i) => {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td class="gp-rank">${i + 1}</td>
+      <td></td>
+      <td>${row.members.map(formatCharacterName).join(", ")}</td>
+      <td class="gp-affinity">${row.total_loop_affinity}</td>
+      <td></td>`;
+    tr.children[1].textContent = veteranNameById(row.veteran_id);  // nome scelto dall'utente: testo, non HTML
+    if (row.veteran_id === block.veteran_id) {
+      tr.lastElementChild.textContent = t("rental_veteran_shown");
+    } else {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.textContent = t("rental_show_loop");
+      btn.addEventListener("click", () => {
+        rentalVeteranOverride = { group, id: row.veteran_id };
+        runQuery();
+      });
+      tr.lastElementChild.appendChild(btn);
+    }
+    tbody.appendChild(tr);
+  });
+  table.appendChild(tbody);
+  box.appendChild(table);
+  return box;
+}
+
+// Levetta del rental: con Veterani genitore, nonni e pink spark vengono dal
+// veterano, quindi si nascondono (valori tenuti); restano i fissi.
+function updateRentalVeteranState() {
+  const veterans = rentalSuggest.mode === "veterans";
+  document.getElementById("rental-character-inputs").hidden = veterans;
+  document.getElementById("rental-spark-panel").hidden = veterans;
+  rentalField.querySelector('[data-i18n="rental_intro"]').hidden = veterans;
+}
+
 // Un ace + i suoi 6 antenati e' esattamente un "ciclo" (vedi ace_planner.py):
 // data.cycles ha lo STESSO formato di quelli di /api/top4 e /api/rental_loop,
 // quindi si riusano buildCycleTable/buildGenealogyCards senza modifiche.
@@ -3447,8 +3615,15 @@ async function runQuery() {
   const owned = getOwnedSelection();
   const minAptitude = getMinAptitude();
   const itThreshold = getIndependentTrainingThreshold();
-  const slow = mode === "rental" && !rentalAnchorSelect.value;
-  results.innerHTML = `<p class="placeholder">${t(slow ? "rental_calc_auto" : "calc_in_progress")}</p>`;
+  const override = mode === "rental" ? rentalVeteranOverride : null;
+  rentalVeteranOverride = null;
+  const veteranIds = override ? [override.id] : (mode === "rental" ? rentalSuggest.getIds() : null);
+  let waitKey = "calc_in_progress";
+  if (mode === "rental" && !override) {
+    if (veteranIds) waitKey = "rental_calc_veterans";
+    else if (!rentalAnchorSelect.value) waitKey = "rental_calc_auto";
+  }
+  results.innerHTML = `<p class="placeholder">${t(waitKey)}</p>`;
   // Niente doppio invio durante il calcolo; aria-busy per gli screen reader.
   runButton.disabled = true;
   results.setAttribute("aria-busy", "true");
@@ -3497,10 +3672,20 @@ async function runQuery() {
           fixed_members: getRentalFixedMembers(),
           independent_training_threshold: itThreshold,
           anchor_spark_plan: getRentalSparkInput(),
+          veteran_ids: veteranIds,
         }),
       });
-      const data = await resp.json();
+      let data = await resp.json();
       if (!resp.ok) throw new Error(translateServerMessage(data.error) || t("error_unknown"));
+      if (override && lastRun && lastRun.type === "rental" && lastRun.data.veteran_mode) {
+        // un solo veterano: l'altro tab e la classifica restano quelli del calcolo completo
+        const previous = lastRun.data[override.group];
+        const block = data[override.group];
+        data = { ...lastRun.data, [override.group]: block && { ...block, ranking: previous && previous.ranking } };
+        rentalVeteranTab = override.group;
+      } else if (data.veteran_mode) {
+        rentalVeteranTab = data.owned || !data.borrowed ? "owned" : "borrowed";
+      }
       renderRentalResult(data);
     } else if (mode === "ace") {
       const { aces, slots } = getAcePayload();
@@ -3509,7 +3694,7 @@ async function runQuery() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           aces, mode: calendarMode, global_only: globalOnly, owned, min_aptitude: minAptitude,
-          slots, veteran_ids: getAceVeteranIds(),
+          slots, veteran_ids: aceSuggest.getIds(),
         }),
       });
       const data = await resp.json();
@@ -3596,7 +3781,8 @@ function buildSaveData() {
       rental_gp_a: rentalGpASelect.value,
       rental_gp_b: rentalGpBSelect.value,
       rental_fixed_members: getRentalFixedMembers(),
-      ace_suggest: getAceSuggestSave(),
+      ace_suggest: aceSuggest.getSave(),
+      rental_suggest: rentalSuggest.getSave(),
     },
     last_run: lastRun,  // { type: "top4"|"loop", data } congelato, o null se nessuna ricerca ancora fatta
     spark_panels: collectAllSparkPanels(),
@@ -3733,7 +3919,8 @@ async function restoreFromSave(save) {
   }
   [...mustIncludeSelects, ...rentalFixedSelects].forEach(fitSelectFont);
   buildRentalSparkPanel();  // piano spark mai salvato/ripristinato (temporaneo per definizione): riparte vuoto
-  await restoreAceSuggest(controls.ace_suggest);
+  await aceSuggest.restore(controls.ace_suggest);
+  await rentalSuggest.restore(controls.rental_suggest);
 
   if (save.last_run && save.last_run.type === "top4") {
     renderTop4(save.last_run.data);
@@ -4479,7 +4666,7 @@ async function loadVeterans() {
   if (!cardCostumes) cardCostumes = await fetch("/api/card_costumes").then(r => r.json()).catch(() => ({}));
   veteransCache = await fetch("/api/veterans").then(r => r.json());
   renderVeteransList();
-  populateAceConditions();
+  populateSuggestConditions();
 }
 
 async function openVeteransModal() {
@@ -4569,7 +4756,7 @@ veteransGametoraImportFileInput.addEventListener("change", () => {
     }
     veteransCache = data.veterans;
     renderVeteransList();
-    populateAceConditions();
+    populateSuggestConditions();
     showVeteransGametoraStatus(t("veterans_gametora_import_success", { count: data.imported_count, skipped: data.skipped_count }));
   };
   reader.readAsText(file);
@@ -4613,7 +4800,7 @@ async function postUmamoeImport(trainerId) {
   const data = await resp.json();
   if (!resp.ok) throw new Error(translateServerMessage(data.error) || t("error_unknown"));
   veteransCache = data.veterans;
-  populateAceConditions();
+  populateSuggestConditions();
   return data;
 }
 
@@ -4669,7 +4856,7 @@ async function refreshAllUmamoeVeterans(button) {
     const resp = await fetch("/api/veterans/refresh_umamoe", { method: "POST" });
     const data = await resp.json();
     veteransCache = data.veterans;
-    populateAceConditions();
+    populateSuggestConditions();
     renderVeteransList();
     let message = t("veterans_umamoe_refresh_all_done", { updated: data.updated });
     if (data.failed.length) {
@@ -4713,7 +4900,7 @@ veteransUmadumpImportFileInput.addEventListener("change", () => {
     }
     veteransCache = data.veterans;
     renderVeteransList();
-    populateAceConditions();
+    populateSuggestConditions();
     showVeteransGametoraStatus(t("veterans_umadump_import_success", {
       added: data.added, unchanged: data.unchanged, removed: data.removed, skipped: data.skipped_count,
     }));
@@ -4774,7 +4961,7 @@ veteransAnyImportFileInput.addEventListener("change", () => {
       return;
     }
     veteransCache = data.veterans;
-    populateAceConditions();
+    populateSuggestConditions();
     if (!veteranImportModal.hidden) renderVeteranImportList();
     showVeteransFileImportStatus(umadump
       ? t("veterans_umadump_import_success", { added: data.added, unchanged: data.unchanged, removed: data.removed, skipped: data.skipped_count })
@@ -5145,90 +5332,88 @@ function populateVeteranFilterStars() {
   populateStarsSelect(veteranFilterStars, veteranFilterScope.value);
 }
 
-// --- Piano ace: interruttore "Suggerisci" e condizioni spark (2026-11-23) ---
-// Con "Veterani importati" i genitori "(automatico)" vengono cercati dal
-// server SOLO tra i veterani qui ammessi: filtro Global (come il popup) e
-// tutte le condizioni impostate (pink/white/blu, stessa logica dei filtri
-// del popup: stelle minime, solo genitore o sommate coi suoi genitori).
-let aceSuggestMode = "characters";
-const aceSuggestSwitch = document.getElementById("ace-suggest-switch");
-const aceVeteranConditions = document.getElementById("ace-veteran-conditions");
-const aceConditionRows = Array.from(document.querySelectorAll(".ace-condition-row"));
-
-function aceConditionControls(row) {
-  return {
+// --- Levetta "Suggerisci" Personaggi/Veterani e condizioni spark ---------
+// Piano ace (2026-11-23) e rental (fase 6, 2026-12-04) usano lo stesso blocco
+// (macro veteran_suggest in index.html). Con "Veterani" il server cerca SOLO
+// tra i veterani qui ammessi: filtro Global (come il popup) e tutte le
+// condizioni impostate (pink/white/blu, stessa logica dei filtri del popup:
+// stelle minime, solo genitore o sommate coi suoi genitori).
+function makeVeteranSuggest(prefix, onChange) {
+  const switchEl = document.getElementById(`${prefix}-suggest-switch`);
+  const conditionsEl = document.getElementById(`${prefix}-veteran-conditions`);
+  const rows = Array.from(conditionsEl.querySelectorAll(".ace-condition-row"));
+  const controls = row => ({
     category: row.dataset.cat,
     spark: row.querySelector(".ace-condition-spark"),
     search: row.querySelector(".ace-condition-search"),
     stars: row.querySelector(".ace-condition-stars"),
     scope: row.querySelector(".ace-condition-scope"),
-  };
-}
-
-function fillAceConditionSpark(c) {
-  return fillSparkSelect(c.spark, veteranSparkOptions(c.category), t("opt_condition_none"),
+  });
+  const fillSpark = c => fillSparkSelect(c.spark, veteranSparkOptions(c.category), t("opt_condition_none"),
     c.search ? c.search.value : "");
-}
-
-function populateAceConditions() {
-  aceConditionRows.forEach(row => {
-    const c = aceConditionControls(row);
-    fillAceConditionSpark(c);
-    populateStarsSelect(c.stars, c.scope.value);
+  const api = {
+    mode: "characters",
+    populate() {
+      rows.map(controls).forEach(c => { fillSpark(c); populateStarsSelect(c.stars, c.scope.value); });
+    },
+    setMode(mode) {
+      api.mode = mode === "veterans" ? "veterans" : "characters";
+      switchEl.setAttribute("aria-checked", api.mode === "veterans" ? "true" : "false");
+      conditionsEl.hidden = api.mode !== "veterans";
+      onChange();
+    },
+    // null = modalita' Personaggi; lista (anche vuota) = modalita' Veterani
+    getIds() {
+      if (api.mode !== "veterans") return null;
+      const conditions = rows.map(controls).filter(c => c.spark.value).map(c => ({
+        category: c.category, key: c.spark.value, minStars: Number(c.stars.value) || 1, scope: c.scope.value,
+      }));
+      return veteransCache
+        .filter(veteranPassesGlobalFilter)
+        .filter(v => conditions.every(f => veteranSparkStars(v, f) >= f.minStars))
+        .map(v => v.id);
+    },
+    // Salva/Carica (2026-11-26): levetta + condizioni (spark, stelle, ambito).
+    // La ricerca testuale non si salva: e' solo un aiuto per trovare la spark.
+    getSave() {
+      const conditions = {};
+      rows.map(controls).forEach(c => {
+        conditions[c.category] = { spark: c.spark.value, stars: Number(c.stars.value) || 1, scope: c.scope.value };
+      });
+      return { mode: api.mode, conditions };
+    },
+    async restore(saved) {
+      if (!saved || typeof saved !== "object") return;
+      if (!veteransCache.length) await loadVeterans();  // i menu spark nascono dai veterani
+      rows.map(controls).forEach(c => {
+        const cond = (saved.conditions || {})[c.category] || {};
+        if (c.search) c.search.value = "";
+        c.scope.value = cond.scope === "whole" ? "whole" : "parent";
+        fillSpark(c);
+        populateStarsSelect(c.stars, c.scope.value);
+        if ([...c.spark.options].some(o => o.value === cond.spark)) c.spark.value = cond.spark;
+        if ([...c.stars.options].some(o => o.value === String(cond.stars))) c.stars.value = String(cond.stars);
+      });
+      api.setMode(saved.mode);
+    },
+  };
+  switchEl.addEventListener("click", () => api.setMode(api.mode === "veterans" ? "characters" : "veterans"));
+  rows.forEach(row => {
+    const c = controls(row);
+    c.scope.addEventListener("change", () => { populateStarsSelect(c.stars, c.scope.value); onChange(); });
+    [c.spark, c.stars].forEach(sel => sel.addEventListener("change", onChange));
+    if (c.search) c.search.addEventListener("input", () => { if (fillSpark(c)) onChange(); });
   });
+  return api;
 }
 
-function getAceVeteranIds() {
-  if (aceSuggestMode !== "veterans") return null;
-  const conditions = aceConditionRows.map(aceConditionControls).filter(c => c.spark.value).map(c => ({
-    category: c.category, key: c.spark.value, minStars: Number(c.stars.value) || 1, scope: c.scope.value,
-  }));
-  return veteransCache
-    .filter(veteranPassesGlobalFilter)
-    .filter(v => conditions.every(f => veteranSparkStars(v, f) >= f.minStars))
-    .map(v => v.id);
-}
+const aceSuggest = makeVeteranSuggest("ace", () => aceInputChanged());
+const rentalSuggest = makeVeteranSuggest("rental", () => updateRentalVeteranState());
 
-function setAceSuggestMode(mode) {
-  aceSuggestMode = mode;
-  aceSuggestSwitch.setAttribute("aria-checked", mode === "veterans" ? "true" : "false");
-  aceVeteranConditions.hidden = mode !== "veterans";
-  aceInputChanged();
+function populateSuggestConditions() {
+  aceSuggest.populate();
+  rentalSuggest.populate();
 }
-
-aceSuggestSwitch.addEventListener("click", () =>
-  setAceSuggestMode(aceSuggestMode === "veterans" ? "characters" : "veterans"));
-
-// Salva/Carica (2026-11-26): interruttore + condizioni (spark, stelle, ambito).
-// La ricerca testuale non si salva: e' solo un aiuto per trovare la spark.
-function getAceSuggestSave() {
-  const conditions = {};
-  aceConditionRows.map(aceConditionControls).forEach(c => {
-    conditions[c.category] = { spark: c.spark.value, stars: Number(c.stars.value) || 1, scope: c.scope.value };
-  });
-  return { mode: aceSuggestMode, conditions };
-}
-
-async function restoreAceSuggest(saved) {
-  if (!saved || typeof saved !== "object") return;
-  if (!veteransCache.length) await loadVeterans();  // i menu spark nascono dai veterani
-  aceConditionRows.map(aceConditionControls).forEach(c => {
-    const cond = (saved.conditions || {})[c.category] || {};
-    if (c.search) c.search.value = "";
-    c.scope.value = cond.scope === "whole" ? "whole" : "parent";
-    fillAceConditionSpark(c);
-    populateStarsSelect(c.stars, c.scope.value);
-    if ([...c.spark.options].some(o => o.value === cond.spark)) c.spark.value = cond.spark;
-    if ([...c.stars.options].some(o => o.value === String(cond.stars))) c.stars.value = String(cond.stars);
-  });
-  setAceSuggestMode(saved.mode === "veterans" ? "veterans" : "characters");
-}
-aceConditionRows.forEach(row => {
-  const c = aceConditionControls(row);
-  c.scope.addEventListener("change", () => { populateStarsSelect(c.stars, c.scope.value); aceInputChanged(); });
-  [c.spark, c.stars].forEach(sel => sel.addEventListener("change", aceInputChanged));
-  if (c.search) c.search.addEventListener("input", () => { if (fillAceConditionSpark(c)) aceInputChanged(); });
-});
 
 function renderVeteranFilterList() {
   veteranFilterListEl.innerHTML = "";

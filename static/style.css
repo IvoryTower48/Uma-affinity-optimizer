@@ -397,6 +397,10 @@ select, input[type="number"], input[type="text"], input[type="search"] {
 
 .ace-tab-button:hover { color: var(--primary-text); }
 
+/* Rental Veterani (fase 6): due tab, posseduto e in prestito. */
+.rental-veteran-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.rental-column[hidden] { display: none; }
+
 /* Interruttore "Suggerisci: Personaggi / Veterani importati" (2026-11-23):
    stesso aspetto dei tab, condizioni spark sotto solo in modalita' veterani. */
 .ace-suggest-row {

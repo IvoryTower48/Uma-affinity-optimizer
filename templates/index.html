@@ -338,12 +338,50 @@
               </div>
             </div>
 
+            {# Levetta Personaggi/Veterani + condizioni spark: piano ace e rental
+               (fase 6, 2026-12-04) usano lo stesso blocco, vedi makeVeteranSuggest. #}
+            {% macro veteran_suggest(prefix) %}
+              <div class="ace-suggest-row">
+                <span class="ace-suggest-label" data-i18n="label_ace_suggest">Suggerisci</span>
+                <!-- Levetta a pillola (2026-11-26): entrambe le opzioni sempre
+                     visibili, la selezionata illuminata, e in mezzo un binario
+                     col pallino che va verso la scelta (aria-checked = Veterani).
+                     Un click scambia le due. -->
+                <button type="button" id="{{ prefix }}-suggest-switch" class="ace-suggest-switch" role="switch" aria-checked="false">
+                  <span class="ace-suggest-switch-off" data-i18n="opt_ace_suggest_characters">Personaggi</span>
+                  <span class="ace-suggest-switch-track" aria-hidden="true"></span>
+                  <span class="ace-suggest-switch-on" data-i18n="opt_ace_suggest_veterans">Veterani</span>
+                </button>
+              </div>
+              <div id="{{ prefix }}-veteran-conditions" class="ace-veteran-conditions" hidden>
+                <p class="field-intro" data-i18n="{{ prefix }}_conditions_intro"></p>
+                {% for cat, label_text in [("pink", "Rosa"), ("white", "Bianca"), ("blue", "Blu")] %}
+                <div class="ace-condition-row" data-cat="{{ cat }}">
+                  <span class="ace-condition-label" data-i18n="spark_color_{{ cat }}">{{ label_text }}</span>
+                  <div class="ace-condition-controls">
+                  {% if cat == "white" %}
+                  <input type="search" class="ace-condition-search spark-search-input" data-cat="{{ cat }}" data-i18n-placeholder="spark_search_placeholder" placeholder="Cerca spark…" autocomplete="off">
+                  {% endif %}
+                  <select class="ace-condition-spark" data-cat="{{ cat }}"></select>
+                  <select class="ace-condition-stars" data-cat="{{ cat }}"></select>
+                  <select class="ace-condition-scope" data-cat="{{ cat }}">
+                    <option value="parent" data-i18n="veteran_filter_scope_parent">Solo genitore</option>
+                    <option value="whole" data-i18n="ace_condition_scope_whole">Con nonni</option>
+                  </select>
+                  </div>
+                </div>
+                {% endfor %}
+              </div>
+            {% endmacro %}
+
             <div id="rental-field" class="rental-field control-card">
               <p class="field-section-title" data-i18n="rental_section_title">Loop con genitore in prestito</p>
               <p class="field-intro" data-i18n="rental_intro">Il genitore viene utilizzato in ogni step del ciclo: lascialo su (automatico) per far scegliere al tool il migliore, oppure sceglilo tu. I nonni sono opzionali ma aiutano a calcolare correttamente l'affinità massima.</p>
 
+              {{ veteran_suggest("rental") }}
+
               <div class="rental-columns">
-                <div class="rental-column">
+                <div class="rental-column" id="rental-character-inputs">
                   <label for="rental-anchor-select" data-i18n="label_rental_anchor">Genitore preso in prestito</label>
                   <select id="rental-anchor-select"></select>
                   <p id="rental-auto-note" class="field-intro" data-i18n="rental_auto_note" hidden></p>
@@ -379,37 +417,7 @@
               <!-- Cosa suggerisce "(automatico)" per i genitori, per tutti gli ace
                    (2026-11-23): personaggi qualsiasi o veterani importati che
                    rispettano le condizioni spark (vedi getAceVeteranIds). -->
-              <div class="ace-suggest-row">
-                <span class="ace-suggest-label" data-i18n="label_ace_suggest">Suggerisci</span>
-                <!-- Levetta a pillola (2026-11-26): entrambe le opzioni sempre
-                     visibili, la selezionata illuminata, e in mezzo un binario
-                     col pallino che va verso la scelta (aria-checked = Veterani).
-                     Un click scambia le due. -->
-                <button type="button" id="ace-suggest-switch" class="ace-suggest-switch" role="switch" aria-checked="false">
-                  <span class="ace-suggest-switch-off" data-i18n="opt_ace_suggest_characters">Personaggi</span>
-                  <span class="ace-suggest-switch-track" aria-hidden="true"></span>
-                  <span class="ace-suggest-switch-on" data-i18n="opt_ace_suggest_veterans">Veterani</span>
-                </button>
-              </div>
-              <div id="ace-veteran-conditions" class="ace-veteran-conditions" hidden>
-                <p class="field-intro" data-i18n="ace_conditions_intro">Condizioni facoltative che ogni veterano suggerito deve rispettare. Senza un veterano adatto viene suggerito un personaggio.</p>
-                {% for cat, label_text in [("pink", "Rosa"), ("white", "Bianca"), ("blue", "Blu")] %}
-                <div class="ace-condition-row" data-cat="{{ cat }}">
-                  <span class="ace-condition-label" data-i18n="spark_color_{{ cat }}">{{ label_text }}</span>
-                  <div class="ace-condition-controls">
-                  {% if cat == "white" %}
-                  <input type="search" class="ace-condition-search spark-search-input" data-cat="{{ cat }}" data-i18n-placeholder="spark_search_placeholder" placeholder="Cerca spark…" autocomplete="off">
-                  {% endif %}
-                  <select class="ace-condition-spark" data-cat="{{ cat }}"></select>
-                  <select class="ace-condition-stars" data-cat="{{ cat }}"></select>
-                  <select class="ace-condition-scope" data-cat="{{ cat }}">
-                    <option value="parent" data-i18n="veteran_filter_scope_parent">Solo genitore</option>
-                    <option value="whole" data-i18n="ace_condition_scope_whole">Con nonni</option>
-                  </select>
-                  </div>
-                </div>
-                {% endfor %}
-              </div>
+              {{ veteran_suggest("ace") }}
 
               <!-- Un ace alla volta, a tab: l'albero (ace, 2 genitori, 4 nonni) e il
                    riepilogo spark dei 6 antenati si disegnano in JS (renderAceTree).
