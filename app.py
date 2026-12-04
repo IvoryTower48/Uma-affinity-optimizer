@@ -40,7 +40,7 @@ from loop_search import (
 )
 from cycle_analysis import (
     one_hop_exploration, first_cycle_shared_races, all_cycles_shared_races,
-    one_hop_exploration_with_sparks, find_best_substitution, best_anchor_loop,
+    one_hop_exploration_with_sparks, find_best_substitution, best_anchor_loop, best_auto_anchor_loops,
     suggest_anchor_grandparents, suggest_anchor_grandparent_pairs,
     anchor_signature_spark_plan, apply_anchor_spark_plan,
 )
@@ -973,7 +973,9 @@ def api_rental_loop():
 
     Payload:
       mode, global_only, owned, min_aptitude: stessi filtri degli altri endpoint.
-      anchor: personaggio (base o variante), obbligatorio, NON ristretto ai posseduti.
+      anchor: personaggio (base o variante), NON ristretto ai posseduti. Vuoto =
+        automatico: miglior anchor (cycle_analysis.best_auto_anchor_loops), nonni e
+        piano spark ignorati; risposta con anchor_auto e anchor_alternatives (5).
       anchor_gp_a, anchor_gp_b: nonne/nonni dell'anchor, opzionali, NON ristretti ai posseduti.
         Se forniti ENTRAMBI, i cicli includono i loro termini di affinita'; se
         anche uno solo manca, quei termini sono omessi (mai stimati a 0).
@@ -1004,19 +1006,20 @@ def api_rental_loop():
             }), 400)
         return targets[0], None
 
-    anchor_input = payload.get("anchor", "")
-    if not anchor_input:
-        return jsonify({"error": "Serve un personaggio 'anchor' (il genitore preso in prestito)."}), 400
-    anchor, error = resolve_single(anchor_input, "anchor")
-    if error:
-        return error
+    # anchor vuoto = "(automatico)" (fase 4): cercato tra tutti i personaggi
+    # (filtro Global compreso), senza nonni ne' piano spark (scelta utente).
+    auto_anchor = not payload.get("anchor")
+    anchor = gp_a = gp_b = None
+    if not auto_anchor:
+        anchor, error = resolve_single(payload["anchor"], "anchor")
+        if error:
+            return error
 
-    gp_a = gp_b = None
-    if payload.get("anchor_gp_a"):
+    if not auto_anchor and payload.get("anchor_gp_a"):
         gp_a, error = resolve_single(payload["anchor_gp_a"], "nonno/a dell'anchor")
         if error:
             return error
-    if payload.get("anchor_gp_b"):
+    if not auto_anchor and payload.get("anchor_gp_b"):
         gp_b, error = resolve_single(payload["anchor_gp_b"], "nonno/a dell'anchor")
         if error:
             return error
@@ -1027,7 +1030,7 @@ def api_rental_loop():
     # cycle_analysis.anchor_signature_spark_plan), mai richiesta per una
     # gara/nonno non selezionato. Opzionale: payload assente o vuoto =
     # nessun cambiamento, stesso comportamento di sempre.
-    spark_input = payload.get("anchor_spark_plan") or {}
+    spark_input = {} if auto_anchor else payload.get("anchor_spark_plan") or {}
     try:
         anchor_spark = spark_input.get("anchor")
         gp_a_spark = spark_input.get("gp_a") if gp_a is not None else None
@@ -1080,11 +1083,23 @@ def api_rental_loop():
             }), 404
         fixed_members.append(resolved)
 
+    alternatives = None
     try:
-        result = best_anchor_loop(
-            anchor, gp_a, gp_b, fixed_members, candidate_pool, rental_matrix,
-            name_map, character_ids, id_weights, races, rental_aptitudes, calendar, mode, min_aptitude,
-        )
+        if auto_anchor:
+            found = best_auto_anchor_loops(
+                universe, fixed_members, candidate_pool, rental_matrix,
+                name_map, character_ids, id_weights, races, rental_aptitudes, calendar, mode, min_aptitude,
+            )
+            result = found[0] if found else None
+            if result:
+                anchor = result["anchor"]
+                alternatives = [{"anchor": r["anchor"], "members": r["members"],
+                                 "total_loop_affinity": r["total_loop_affinity"]} for r in found[1:6]]
+        else:
+            result = best_anchor_loop(
+                anchor, gp_a, gp_b, fixed_members, candidate_pool, rental_matrix,
+                name_map, character_ids, id_weights, races, rental_aptitudes, calendar, mode, min_aptitude,
+            )
     except ValueError as e:
         return jsonify({"error": str(e)}), 400
 
@@ -1138,6 +1153,7 @@ def api_rental_loop():
         "total_loop_affinity": result["total_loop_affinity"],
         "calendar_matrix": calendar_matrix, "gp_suggestions": gp_suggestions,
         "gp_pair_suggestions": gp_pair_suggestions,
+        "anchor_auto": auto_anchor, "anchor_alternatives": alternatives,
         # coerenza con /api/top4 e /api/loop (che espongono gia' is_meta_parent
         # per candidato/membro) -- qui solo il dato, l'anchor e i membri non
         # hanno una lista piatta da annotare come li' (il rental loop mostra

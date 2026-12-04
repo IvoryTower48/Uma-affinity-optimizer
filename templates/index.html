@@ -340,12 +340,13 @@
 
             <div id="rental-field" class="rental-field control-card">
               <p class="field-section-title" data-i18n="rental_section_title">Loop con genitore in prestito</p>
-              <p class="field-intro" data-i18n="rental_intro">Il genitore è obbligatorio e viene utilizzato in ogni step del ciclo; i nonni sono opzionali ma aiutano a calcolare correttamente l'affinità massima.</p>
+              <p class="field-intro" data-i18n="rental_intro">Il genitore viene utilizzato in ogni step del ciclo: lascialo su (automatico) per far scegliere al tool il migliore, oppure sceglilo tu. I nonni sono opzionali ma aiutano a calcolare correttamente l'affinità massima.</p>
 
               <div class="rental-columns">
                 <div class="rental-column">
                   <label for="rental-anchor-select" data-i18n="label_rental_anchor">Genitore preso in prestito</label>
                   <select id="rental-anchor-select"></select>
+                  <p id="rental-auto-note" class="field-intro" data-i18n="rental_auto_note" hidden></p>
 
                   <label for="rental-gp-a-select" data-i18n="label_rental_gp_a">Nonno/a 1 (opzionale)</label>
                   <select id="rental-gp-a-select"><option value="" data-i18n="opt_none">-- nessuno --</option></select>

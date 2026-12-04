@@ -76,7 +76,7 @@ from itertools import combinations
 from affinity import base_affinity_three, achievable_races_for, resolve_achievable
 from display_names import format_character_name, format_race_name
 from config import RACE_SHARED_WIN_POINTS, RACE_PRIORITY_OVERRIDE, ANCHOR_LOOP_SIZE, MIN_APTITUDE
-from loop_search import has_duplicate_base, shortlist_candidates_for_fixed
+from loop_search import has_duplicate_base, pair_score, shortlist_candidates_for_fixed
 from naming import base_character
 from aptitude_inheritance import (
     apply_character_spark_plan, validate_spark_plan, validate_signature_spark, spark_plan_warning,
@@ -118,7 +118,8 @@ def build_five_cycle_schedule(child, top4_ordered):
     return established
 
 
-def compute_turn_priority(group_members, races, aptitudes, calendar, mode, min_aptitude):
+def compute_turn_priority(group_members, races, aptitudes, calendar, mode, min_aptitude,
+                          achievable_per_member=None):
     """
     Per un gruppo FISSO di personaggi (qui: i 5 dell'esplorazione a un salto),
     calcola per OGNI gara (singola o ricorrente, nessuna distinzione) quanti
@@ -142,11 +143,13 @@ def compute_turn_priority(group_members, races, aptitudes, calendar, mode, min_a
     (le 4 gare JBC/QE2 Cup su y2_m11_d1/y3_m11_d1) -- si applica SOLO a
     parita' di conteggio, e SOLO alle gare elencate; tutte le altre
     mantengono il tie-break alfabetico di sempre.
+    achievable_per_member: gia' calcolato dal chiamante (facoltativo).
     """
-    achievable_per_member = {
-        c: achievable_races_for(c, races, aptitudes, calendar, mode, min_aptitude)
-        for c in group_members
-    }
+    if achievable_per_member is None:
+        achievable_per_member = {
+            c: achievable_races_for(c, races, aptitudes, calendar, mode, min_aptitude)
+            for c in group_members
+        }
     counts = {
         race_id: sum(1 for ach in achievable_per_member.values() if race_id in ach)
         for race_id in races
@@ -348,7 +351,7 @@ def build_cycle_details(established, matrix, name_map, character_ids, id_weights
 
 
 def resolve_group_achievable(group_members, races, aptitudes, calendar, mode, min_aptitude,
-                             return_choices=False):
+                             return_choices=False, achievable_cache=None):
     """
     Per un gruppo FISSO (qui: i 5 dell'esplorazione a un salto, o del loop),
     ritorna dict[personaggio] -> insieme delle gare DAVVERO raggiungibili,
@@ -364,12 +367,17 @@ def resolve_group_achievable(group_members, races, aptitudes, calendar, mode, mi
     obiettivi a scelta corre (vedi affinity.resolve_achievable): coerente in
     tutte le coppie del gruppo. return_choices=True ritorna anche
     dict[personaggio] -> {slot: race_id scelto} (per la timeline).
+    achievable_cache: dict personaggio -> achievable_races_for, riempito qui
+    e riusato tra chiamate con gli STESSI races/aptitudes/mode/soglie (la
+    ricerca del rental loop ne fa migliaia sugli stessi personaggi).
     """
-    achievable_per_member = {
-        c: achievable_races_for(c, races, aptitudes, calendar, mode, min_aptitude)
-        for c in group_members
-    }
-    turn_priority = compute_turn_priority(group_members, races, aptitudes, calendar, mode, min_aptitude)
+    cache = achievable_cache if achievable_cache is not None else {}
+    for c in group_members:
+        if c not in cache:
+            cache[c] = achievable_races_for(c, races, aptitudes, calendar, mode, min_aptitude)
+    achievable_per_member = {c: cache[c] for c in group_members}
+    turn_priority = compute_turn_priority(group_members, races, aptitudes, calendar, mode, min_aptitude,
+                                          achievable_per_member)
     priority_key = lambda race_id: turn_priority[race_id]
     resolved = {
         c: resolve_achievable(c, achievable_per_member[c], races, aptitudes, calendar, mode, priority_key,
@@ -549,6 +557,7 @@ def best_anchor_loop(anchor, gp_a, gp_b, fixed_members, candidate_pool, matrix,
         pool = [c for c in shortlisted if base_character(c) not in fixed_bases]
 
     best = None
+    achievable_cache = {}
     for combo in combinations(pool, remaining_size):
         if has_duplicate_base(combo):
             continue
@@ -556,12 +565,13 @@ def best_anchor_loop(anchor, gp_a, gp_b, fixed_members, candidate_pool, matrix,
         orderings = [candidate_members]
         if len(candidate_members) == 3:
             orderings.append([candidate_members[0], candidate_members[2], candidate_members[1]])
+        # stesso gruppo per entrambi i versi: le gare risolte non dipendono dall'ordine
+        resolved_per_member = resolve_group_achievable(
+            [anchor] + candidate_members + anchor_group[1:], races, aptitudes, calendar, mode, min_aptitude,
+            achievable_cache=achievable_cache,
+        )
         for members in orderings:
             established = build_anchor_loop_schedule(anchor, members, gp_a, gp_b)
-            group_members = [anchor] + members + anchor_group[1:]
-            resolved_per_member = resolve_group_achievable(
-                group_members, races, aptitudes, calendar, mode, min_aptitude,
-            )
             cycles = build_cycle_details(
                 established, matrix, name_map, character_ids, id_weights,
                 resolved_per_member, children=members,
@@ -571,6 +581,40 @@ def best_anchor_loop(anchor, gp_a, gp_b, fixed_members, candidate_pool, matrix,
                 best = {"members": members, "cycles": cycles, "total_loop_affinity": total}
 
     return best
+
+
+AUTO_ANCHOR_SHORTLIST = 15  # scelta dell'utente (2026-12-03): ~14 s
+
+
+def best_auto_anchor_loops(anchor_candidates, fixed_members, candidate_pool, matrix,
+                           name_map, character_ids, id_weights, races, aptitudes,
+                           calendar, mode, min_aptitude, shortlist=AUTO_ANCHOR_SHORTLIST):
+    """
+    Anchor "(automatico)": prova i primi 'shortlist' anchor della rosa veloce
+    (affinita' di coppia verso i fissi + le migliori verso i posseduti
+    rimanenti, fino a 3 membri) con best_anchor_loop, senza nonni.
+    Provarli tutti costa ~1 s ciascuno (~140 s); nei test (tutti/40/20
+    posseduti) il migliore vero era sempre tra i primi 10 della rosa.
+    ponytail: euristica, non garanzia; alzare shortlist se sbaglia.
+    Ritorna i risultati di best_anchor_loop (+ chiave 'anchor'), migliore prima.
+    """
+    fixed_bases = {base_character(f) for f in fixed_members}
+
+    def rough(anchor):
+        own = base_character(anchor)
+        rest = sorted((pair_score(anchor, c, matrix) for c in candidate_pool
+                       if base_character(c) != own and base_character(c) not in fixed_bases), reverse=True)
+        return sum(pair_score(anchor, f, matrix) for f in fixed_members) + sum(rest[:ANCHOR_LOOP_SIZE - len(fixed_members)])
+
+    ranked = sorted((a for a in anchor_candidates if base_character(a) not in fixed_bases), key=rough, reverse=True)
+    results = []
+    for anchor in ranked[:shortlist]:
+        found = best_anchor_loop(anchor, None, None, fixed_members, candidate_pool, matrix, name_map,
+                                 character_ids, id_weights, races, aptitudes, calendar, mode, min_aptitude)
+        if found:
+            results.append({"anchor": anchor, **found})
+    results.sort(key=lambda r: r["total_loop_affinity"], reverse=True)
+    return results
 
 
 def suggest_anchor_grandparents(anchor, members, candidate_pool, matrix, name_map,

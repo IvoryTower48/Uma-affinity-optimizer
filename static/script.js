@@ -172,7 +172,15 @@ const I18N = {
     opt_none: "-- nessuno --",
     opt_mode_rental: "Loop con genitore in prestito (solo posseduti)",
     rental_section_title: "Loop con genitore in prestito",
-    rental_intro: "Il genitore è obbligatorio e viene utilizzato in ogni step del ciclo; i nonni sono opzionali ma aiutano a calcolare correttamente l'affinità massima.",
+    rental_intro: "Il genitore viene utilizzato in ogni step del ciclo: lascialo su (automatico) per far scegliere al tool il migliore, oppure sceglilo tu. I nonni sono opzionali ma aiutano a calcolare correttamente l'affinità massima.",
+    rental_auto_note: "Con il genitore automatico nonni e pink spark sono disattivati: si impostano dopo aver scelto un genitore preciso.",
+    rental_auto_chosen: "Genitore scelto in automatico tra i 15 più promettenti di tutti i personaggi (non solo i posseduti).",
+    rental_use_anchor: "Usa {name} come genitore",
+    rental_alternatives_label: "Altri genitori possibili",
+    th_rental_anchor: "Genitore",
+    th_rental_rotation: "Rotazione",
+    rental_show_loop: "Mostra loop",
+    rental_calc_auto: "Ricerca del miglior genitore in corso (fino a 20 secondi)...",
     label_rental_anchor: "Genitore preso in prestito",
     label_rental_gp_a: "Nonno/a 1 (opzionale)",
     label_rental_gp_b: "Nonno/a 2 (opzionale)",
@@ -480,7 +488,15 @@ const I18N = {
     opt_none: "-- none --",
     opt_mode_rental: "Loop with rental parent (owned only)",
     rental_section_title: "Loop with a rental parent",
-    rental_intro: "The parent is mandatory and is used in every step of the cycle; the grandparents are optional but help compute the maximum affinity correctly.",
+    rental_intro: "The parent is used in every step of the cycle: leave it on (auto) to let the tool pick the best one, or choose it yourself. The grandparents are optional but help compute the maximum affinity correctly.",
+    rental_auto_note: "With the automatic parent, grandparents and pink sparks are disabled: set them after choosing a specific parent.",
+    rental_auto_chosen: "Parent picked automatically among the 15 most promising of all characters (not only owned ones).",
+    rental_use_anchor: "Use {name} as parent",
+    rental_alternatives_label: "Other possible parents",
+    th_rental_anchor: "Parent",
+    th_rental_rotation: "Rotation",
+    rental_show_loop: "Show loop",
+    rental_calc_auto: "Searching for the best parent (up to 20 seconds)...",
     label_rental_anchor: "Rental parent",
     label_rental_gp_a: "Grandparent 1 (optional)",
     label_rental_gp_b: "Grandparent 2 (optional)",
@@ -1318,16 +1334,17 @@ function populateMustIncludeSelects() {
   fillWithNone(rentalGpASelect);
   fillWithNone(rentalGpBSelect);
 
-  // l'anchor e' obbligatorio (non serve un'opzione "nessuno"), stesso universo degli altri
+  // anchor: "(automatico)" (valore vuoto, default) o un personaggio, stesso universo degli altri
   const currentAnchor = rentalAnchorSelect.value;
-  rentalAnchorSelect.innerHTML = "";
+  rentalAnchorSelect.innerHTML = `<option value="">${t("opt_auto")}</option>`;
   sortedNames.forEach(name => {
     const opt = document.createElement("option");
     opt.value = name;
     opt.textContent = formatCharacterName(name);
     rentalAnchorSelect.appendChild(opt);
   });
-  rentalAnchorSelect.value = sortedNames.includes(currentAnchor) ? currentAnchor : (sortedNames[0] || "");
+  rentalAnchorSelect.value = sortedNames.includes(currentAnchor) ? currentAnchor : "";
+  updateRentalAutoState();
 
   // Ace: il primo e' obbligatorio (stesso schema dell'anchor sopra), gli
   // altri due opzionali. Gli slot genitore/nonno sono TUTTI opzionali, ma
@@ -1974,6 +1991,18 @@ function buildRentalSparkPanel() {
   container.appendChild(preview);
 
   refreshRentalSparkPreview();
+  updateRentalAutoState();
+}
+
+// Anchor "(automatico)": nonni e pink spark disattivati (valori tenuti, il
+// server li ignora), tornano attivi scegliendo un genitore preciso.
+function updateRentalAutoState() {
+  const auto = !rentalAnchorSelect.value;
+  document.getElementById("rental-auto-note").hidden = !auto;
+  rentalGpASelect.disabled = auto;
+  rentalGpBSelect.disabled = auto;
+  document.querySelectorAll("#rental-spark-panel select, #rental-spark-panel input")
+    .forEach(el => { el.disabled = auto; });
 }
 
 function getRentalSparkPlan() {
@@ -2036,6 +2065,25 @@ rentalAnchorSelect.addEventListener("change", buildRentalSparkPanel);
 rentalGpASelect.addEventListener("change", buildRentalSparkPanel);
 rentalGpBSelect.addEventListener("change", buildRentalSparkPanel);
 rentalFixedSelects.forEach(select => select.addEventListener("change", refreshRentalSparkPreview));
+
+// Un personaggio sta in un solo posto del gruppo (richiesta utente
+// 2026-12-04): sceglierlo in un menu svuota gli altri menu dove c'era lui o
+// una sua variante (stessa identita' genealogica, il server le rifiuta).
+// Il "change" sul menu svuotato aggiorna pannello spark, anteprima ecc.
+function keepUniqueAcross(selects) {
+  selects.forEach(select => select.addEventListener("change", () => {
+    if (!select.value) return;
+    const base = baseCharacter(select.value);
+    selects.forEach(other => {
+      if (other !== select && other.value && baseCharacter(other.value) === base) {
+        other.value = "";
+        other.dispatchEvent(new Event("change"));
+      }
+    });
+  }));
+}
+keepUniqueAcross([rentalAnchorSelect, rentalGpASelect, rentalGpBSelect, ...rentalFixedSelects]);
+keepUniqueAcross(mustIncludeSelects);
 
 // Ri-adatta il font-size al nome appena scelto (vedi fitSelectFont sopra):
 // una select stretta puo' far stare un nome corto a piena taglia e uno
@@ -3238,6 +3286,63 @@ function buildGpPairSuggestionsTable(pairs) {
   return table;
 }
 
+// Anchor automatico: nota + bottone per fissare il genitore scelto (per poi
+// aggiungere nonni/spark) + tabella delle alternative, ognuna rilanciabile.
+function setRentalAnchor(anchor, rerun) {
+  rentalAnchorSelect.value = anchor;
+  buildRentalSparkPanel();
+  if (rerun) runQuery();
+  else document.getElementById("rental-field").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function buildRentalAutoBox(data) {
+  const box = document.createElement("div");
+  box.className = "rental-auto-box";
+  const note = document.createElement("p");
+  note.className = "field-intro";
+  note.textContent = t("rental_auto_chosen");
+  box.appendChild(note);
+  const useBtn = document.createElement("button");
+  useBtn.type = "button";
+  useBtn.textContent = t("rental_use_anchor", { name: formatCharacterName(data.anchor) });
+  useBtn.addEventListener("click", () => setRentalAnchor(data.anchor, false));
+  box.appendChild(useBtn);
+  return box;
+}
+
+function buildRentalAlternatives(data) {
+  const box = document.createElement("div");
+  box.className = "rental-alternatives";
+  if ((data.anchor_alternatives || []).length) {
+    const label = document.createElement("p");
+    label.textContent = t("rental_alternatives_label");
+    box.appendChild(label);
+    const table = document.createElement("table");
+    table.className = "gp-suggestions-table";
+    table.createTHead().innerHTML = `<tr><th></th><th>${t("th_rental_anchor")}</th>` +
+      `<th>${t("th_rental_rotation")}</th><th>${t("rental_total_label")}</th><th></th></tr>`;
+    const tbody = document.createElement("tbody");
+    data.anchor_alternatives.forEach((alt, i) => {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td class="gp-rank">${i + 2}</td>
+        <td>${formatCharacterName(alt.anchor)}</td>
+        <td>${alt.members.map(formatCharacterName).join(", ")}</td>
+        <td class="gp-affinity">${alt.total_loop_affinity}</td>
+        <td></td>`;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.textContent = t("rental_show_loop");
+      btn.addEventListener("click", () => setRentalAnchor(alt.anchor, true));
+      tr.lastElementChild.appendChild(btn);
+      tbody.appendChild(tr);
+    });
+    table.appendChild(tbody);
+    box.appendChild(table);
+  }
+  return box;
+}
+
 function renderRentalResult(data) {
   lastRun = { type: "rental", data };
   disablePdfButton();  // il rental loop non produce la struttura richiesta dal PDF (fuori scope)
@@ -3252,6 +3357,8 @@ function renderRentalResult(data) {
   headingRow.appendChild(h2);
   headingRow.appendChild(buildInspirationLegend());
   results.appendChild(headingRow);
+
+  if (data.anchor_auto) results.appendChild(buildRentalAutoBox(data));
 
   if (!data.gp_known) {
     const note = document.createElement("p");
@@ -3293,6 +3400,7 @@ function renderRentalResult(data) {
     }
     results.appendChild(row);
   }
+  if (data.anchor_auto) results.appendChild(buildRentalAlternatives(data));
 
   resetTimelineTabs();
   // colonne: i 3 posseduti della rotazione, poi l'anchor per ultimo con un
@@ -3339,7 +3447,8 @@ async function runQuery() {
   const owned = getOwnedSelection();
   const minAptitude = getMinAptitude();
   const itThreshold = getIndependentTrainingThreshold();
-  results.innerHTML = `<p class="placeholder">${t("calc_in_progress")}</p>`;
+  const slow = mode === "rental" && !rentalAnchorSelect.value;
+  results.innerHTML = `<p class="placeholder">${t(slow ? "rental_calc_auto" : "calc_in_progress")}</p>`;
   // Niente doppio invio durante il calcolo; aria-busy per gli screen reader.
   runButton.disabled = true;
   results.setAttribute("aria-busy", "true");
@@ -3613,7 +3722,8 @@ async function restoreFromSave(save) {
     });
     renderMinAptitudeTable();
   }
-  if (controls.rental_anchor) rentalAnchorSelect.value = controls.rental_anchor;
+  // stringa vuota = "(automatico)"; campo assente (salvataggi vecchi) = invariato
+  if (typeof controls.rental_anchor === "string") rentalAnchorSelect.value = controls.rental_anchor;
   if (controls.rental_gp_a) rentalGpASelect.value = controls.rental_gp_a;
   if (controls.rental_gp_b) rentalGpBSelect.value = controls.rental_gp_b;
   if (Array.isArray(controls.rental_fixed_members)) {
