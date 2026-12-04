@@ -3,13 +3,18 @@
 The purpose of this tool is to help planning for "legacy loops" (closed 
 groups of characters that become each others' parents and grandparents) 
 in Umamusume Pretty Derby.
-There are three main modes: 
+There are four main modes: 
 - top-4 compatibles with a chosen character (max affinity in first loop
   without degrading the other four steps);
 - best 5-loop for affinity (with the possibility of choosing multiple
   characters that must be in the loop);
 - rental loop, for the common case of a rented (never owned) "anchor"
-  parent: only 3 owned characters need to rotate instead of 5.
+  parent: only 3 owned characters need to rotate instead of 5. You can
+  pick the anchor yourself or let the tool find the best one, either among
+  all characters or among your veterans;
+- plan aces (PvP): plan the parents and grandparents of up to 3 aces,
+  choosing them yourself or letting the tool suggest them, and see the
+  resulting affinity.
 
 This tool also features:
 - owned-character selection with a portrait grid (modern layout) or
@@ -30,7 +35,15 @@ This tool also features:
   [umadump](https://github.com/werseter/umadump) export
   (`trained_chara_data.json`): a full export keeps the library in sync
   (new veterans added, transferred ones removed), a single-veteran file is
-  just added; veterans created by hand are never touched;
+  just added; veterans from any other source are never touched;
+- borrowed parents from [uma.moe](https://uma.moe): add the parent you
+  rent in game by its trainer ID, so the tool knows its real sparks,
+  grandparents and won races. This needs a personal API key, created in
+  your uma.moe account ([uma.moe/settings](https://uma.moe/settings), API
+  Keys) and pasted in Settings; it stays on your PC;
+- spark search: find the veterans that carry the sparks you want (alone or
+  together with their parents), and limit the tool's suggestions for the
+  rental loop and plan aces to those veterans;
 - save/load of a full session (search results, spark plan, filters) as JSON;
 - independent training win probability: an additional, non-authoritative
   per-race win chance based on aptitude and race-turn fatigue (the
@@ -46,8 +59,8 @@ This tool also features:
 
 All of the above is configurable from the in-app Settings panel: UI language
 (English/Italian), light/dark theme, modern/classic layout, per-category
-minimum aptitude thresholds, the auto-update toggle, and a custom
-meta-parent list.
+minimum aptitude thresholds, the auto-update toggle, a custom
+meta-parent list, and the uma.moe API key.
 
 At the moment this tool supports English and Italian, and the .exe can
 be ran only in Windows without requiring any installation.
@@ -90,6 +103,7 @@ affinity.py              base affinity, achievable races, calendar conflict reso
 loop_search.py           searches the top-4 compatible characters or searches the best 5-loop
 cycle_analysis.py        full description of a parent cycle, affinity score breakdown,
                          rental loop schedule, candidate substitution search
+ace_planner.py           plan aces (PvP)
 aptitude_inheritance.py  pink spark (Aptitude Inheritance) planning
 inspiration.py           pink spark inspiration-chance formulas (category/stars -> % base
                          rates); calculation-only module, no UI yet
@@ -102,8 +116,9 @@ pdf_export.py            illustrated PDF export of the finished loop (character 
 veterans.py              veteran library (data/veterans.json) and umadump import sync rules
 veterans_gametora.py     veteran import/export in Gametora's backup format
 veterans_umadump.py      reads umadump's trained_chara_data.json (pure functions)
-main.py                  CLI (does not expose pink spark planning, rental loop mode, or
-                         meta-parent management, which are UI-only)
+veterans_umamoe.py       reads borrowed parents from uma.moe
+main.py                  CLI (does not expose pink spark planning, rental loop mode,
+                         plan aces, veterans, or meta-parent management, which are UI-only)
 app.py                   local Flask server (UI)
 templates/               HTML page for the UI
 static/                  CSS and JS for the UI
@@ -123,6 +138,7 @@ data/                    dataset (see below)
   `spark_green.json` — spark catalogs (from Gametora)
 - `card_characters.json`, `saddle_races.json` — game card ID → character and
   won "saddle" → G1 race, used by the umadump veteran import
+- `card_costumes.json` — game card ID → costume, to show a veteran's costume
 - `character_info.csv` — mapping variant → japanese name + Global server release date
 - `gametora_tid_map.json`, `gametora_tid_fallback_map.json`, `gametora_tid_names.json` —
   mapping between Gametora Collection Tracker card IDs and this tool's character IDs,
@@ -134,8 +150,9 @@ in the repository: this folder will fill itself the first time it's requested
 In their place, there are placeholders to represent the umas and races.
 
 A few more files under `data/` are runtime settings, not part of the curated
-dataset above: `meta_parents.json` (custom meta-parent list), `update_settings.json`
-(auto-update toggle), `extra_suffixes.json` (variant suffixes discovered
+dataset above: `veterans.json` (your veterans), `meta_parents.json` (custom
+meta-parent list), `update_settings.json` (auto-update toggle and uma.moe API key),
+`extra_suffixes.json` (variant suffixes discovered
 automatically), `.update_state.json` (auto-update
 timestamp), and `update_backups/` (timestamped backup before every automatic
 write to the datasets above). None of these need to exist for the tool to work.
@@ -167,7 +184,11 @@ python main.py --data-dir data --loop --global-only
   unnecessary computations (`--pool-size`, default 20).
 - **`rental_loop`** (UI only): plans around a fixed "anchor" parent that is rented
   every time instead of owned, so only 3 owned characters rotate through the loop
-  instead of 5.
+  instead of 5. When the tool picks the anchor among your veterans, it
+  uses what each veteran really has (grandparents, pink sparks, won G1s)
+  instead of what the character could have, and shows the best owned
+  veteran and the best borrowed one separately. This search is slower: it
+  can take up to about a minute.
 - The **minimum threshold for each aptitude** (`MIN_APTITUDE` in `config.py`) is the
   default value; it can be adjusted per-category from the UI for the current
   session (not persisted between restarts), without touching the underlying logic.
@@ -198,7 +219,8 @@ python main.py --data-dir data --loop --global-only
   direct parent and, through the previous rotation member, a grandparent
   too). Boosts every candidate character except the anchor/grandparents
   themselves (they pass the spark down, they don't receive it), and feeds
-  into the rotation search.
+  into the rotation search. Only available when you pick the anchor
+  yourself.
 
 ## Credits
 
