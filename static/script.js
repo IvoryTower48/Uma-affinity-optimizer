@@ -1426,7 +1426,7 @@ function getAcePayload() {
     if (!character || !slots[character]) return;
     slots[character][role] = select.value || null;
     if (!select.value || !getSlotData(aceIndex, role).veteran) return;
-    slots[character][`${role}_veteran`] = true;
+    slots[character][`${role}_veteran`] = getSlotData(aceIndex, role).veteran_id || true;
     BRANCH_GP_ROLES[role].forEach(gp => { slots[character][gp] = getSlotData(aceIndex, gp).character || null; });
   });
 
@@ -4827,7 +4827,7 @@ async function initAceSlotAuxiliaryUI() {
 // Dati di un ramo da veterano: [genitore, nonno a, nonno b] nel formato di aceSlotData.
 function veteranBranchData(veteran) {
   return [
-    { veteran: veteran.name, card_id: veteran.card_id, ...copySparks(veteran) },
+    { veteran: veteran.name, veteran_id: veteran.id, card_id: veteran.card_id, ...copySparks(veteran) },
     ...[veteran.parent1, veteran.parent2].map(gp => gp
       ? { character: gp.character, card_id: gp.card_id, ...copySparks(gp) }
       : { unknown: true }),

@@ -89,22 +89,29 @@ def _tree_bases(ace, slots):
 
 
 def plan_ace(ace, slots, fixed_branches, candidate_pool, matrix, name_map, character_ids,
-             id_weights, calendar, races, aptitudes, mode, min_aptitude, veteran_pool=None):
+             id_weights, calendar, races, aptitudes, mode, min_aptitude, veteran_pool=None,
+             fixed_wins=None):
     """
     slots: dict[ruolo] -> personaggio o None (ruoli in ALL_ROLES; None = da
       suggerire). Copia interna, l'input del chiamante non viene modificato.
     fixed_branches: genitori ('parent1'/'parent2') aggiunti da veterano, i
       cui nonni sono quelli del veterano: mai suggeriti, un None resta ignoto.
     veteran_pool: None = genitori suggeriti tra i personaggi (candidate_pool);
-      lista di veterani {id, character, gps: (nonno a, nonno b)} = genitori
-      suggeriti tra questi (gia' filtrati a monte per condizioni spark e
-      Global), scelti con la formula reale contando i loro nonni veri; se
+      lista di veterani {id, character, gps: (nonno a, nonno b), wins} =
+      genitori suggeriti tra questi (gia' filtrati a monte per condizioni
+      spark e Global), scelti con la formula reale contando i loro nonni veri
+      e le G1 vinte davvero (wins: cycle_analysis.veteran_fixed_wins); se
       nessuno e' ammissibile per uno slot, ripiego su un personaggio.
+    fixed_wins: G1 vinte davvero dei veterani gia' nell'albero (aggiunti a
+      mano), personaggio -> insieme. Gli altri: G1 ipotetiche.
+    ponytail: chiave = personaggio; se due rami hanno lo stesso nonno con G1
+      diverse ne vale una sola. Chiave per slot se mai capita davvero.
     Ritorna (slots completati, ciclo o None se un genitore resta ignoto,
     picks: dict[ruolo genitore suggerito] -> id del veterano o None = ripiego).
     """
     slots = {role: slots.get(role) or None for role in ALL_ROLES}
     fixed_branches = set(fixed_branches)
+    wins = dict(fixed_wins or {})
     picks = {}
 
     def best(score_of):
@@ -118,10 +125,11 @@ def plan_ace(ace, slots, fixed_branches, candidate_pool, matrix, name_map, chara
                 best_score, best_candidate = score, cand
         return best_candidate
 
-    def cycles():
+    def cycles(extra_wins=None):
         established = build_established(ace, slots)
         members = {ace} | {c for c in slots.values() if c}
-        resolved = resolve_group_achievable(members, races, aptitudes, calendar, mode, min_aptitude)
+        resolved = resolve_group_achievable(members, races, aptitudes, calendar, mode, min_aptitude,
+                                            fixed_wins={**wins, **(extra_wins or {})})
         return build_cycle_details(established, matrix, name_map, character_ids, id_weights,
                                    resolved, children=[ace] if ace in established else [])
 
@@ -142,7 +150,7 @@ def plan_ace(ace, slots, fixed_branches, candidate_pool, matrix, name_map, chara
             placeholder = slots[other] is None
             if placeholder:
                 slots[other] = best(lambda cand: pair_score(ace, cand, matrix))
-            result = cycles()
+            result = cycles(vet["wins"])
             # pari merito (il segnaposto rende l'albero simmetrico): vince chi
             # ha piu' affinita' diretta con l'ace.
             score = (result[0]["overall_affinity"] if result else 0, pair_score(ace, vet["character"], matrix))
@@ -163,6 +171,7 @@ def plan_ace(ace, slots, fixed_branches, candidate_pool, matrix, name_map, chara
             slots[role] = vet["character"]
             slots[ROLE_GPS[role][0]], slots[ROLE_GPS[role][1]] = vet["gps"]
             fixed_branches.add(role)
+            wins.update(vet["wins"])
             picks[role] = vet["id"]
         else:
             slots[role] = best(lambda cand: pair_score(ace, cand, matrix))
@@ -190,11 +199,13 @@ def plan_ace(ace, slots, fixed_branches, candidate_pool, matrix, name_map, chara
 
 
 def plan_ace_group(aces, slots, fixed_branches, candidate_pool, matrix, name_map, character_ids,
-                   id_weights, calendar, races, aptitudes, mode, min_aptitude, veteran_pool=None):
+                   id_weights, calendar, races, aptitudes, mode, min_aptitude, veteran_pool=None,
+                   fixed_wins=None):
     """
     aces: lista di 1-3 personaggi.
     slots: dict[ace] -> dict[ruolo] -> personaggio o None (vedi plan_ace).
     fixed_branches: dict[ace] -> insieme dei genitori aggiunti da veterano.
+    fixed_wins: dict[ace] -> G1 vinte davvero dei veterani aggiunti (vedi plan_ace).
     candidate_pool: personaggi tra cui cercare (gia' filtrati a monte per
       Global/posseduti, come altrove nel progetto).
     veteran_pool: vedi plan_ace (None = suggerimenti tra i personaggi).
@@ -209,6 +220,7 @@ def plan_ace_group(aces, slots, fixed_branches, candidate_pool, matrix, name_map
         out_slots[ace], cycle, picks[ace] = plan_ace(
             ace, ace_slots, fixed_branches.get(ace, set()), candidate_pool, matrix, name_map,
             character_ids, id_weights, calendar, races, aptitudes, mode, min_aptitude, veteran_pool,
+            (fixed_wins or {}).get(ace),
         )
         if cycle:
             cycles.append(cycle)
@@ -238,7 +250,10 @@ def _demo():
     calendar, races = {}, {}
     aptitudes = {c: {} for c in aces + candidate_pool}
 
-    def fake_resolve_group_achievable(members, races, aptitudes, calendar, mode, min_aptitude):
+    seen_wins = []
+
+    def fake_resolve_group_achievable(members, races, aptitudes, calendar, mode, min_aptitude, fixed_wins=None):
+        seen_wins.append(fixed_wins)
         return {m: set() for m in members}
 
     import cycle_analysis
@@ -259,10 +274,15 @@ def _demo():
         )
         # Suggerimenti da veterani: v_good (cand_good, nonni gp1/gp2) batte
         # v_bad; v_bad resta per il genitore 2. Senza veterani: ripiego.
-        vets = plan_ace_group(["ace1"], slots={}, fixed_branches={}, veteran_pool=[
-            {"id": "v_bad", "character": "cand_bad", "gps": ("gp1", None)},
-            {"id": "v_good", "character": "cand_good", "gps": ("gp1", "gp2")},
+        vets = plan_ace_group(["ace1"], slots={}, fixed_branches={}, fixed_wins={"ace1": {"gp9": {"r2"}}}, veteran_pool=[
+            {"id": "v_bad", "character": "cand_bad", "gps": ("gp1", None), "wins": {"cand_bad": set()}},
+            {"id": "v_good", "character": "cand_good", "gps": ("gp1", "gp2"), "wins": {"cand_good": {"r1"}}},
         ], **common)
+        # G1 vere: veterano scelto + quelli aggiunti a mano arrivano al calcolo finale
+        assert seen_wins[-1] == {"gp9": {"r2"}, "cand_good": {"r1"}, "cand_bad": set()}, seen_wins[-1]
+        del seen_wins[:]
+        plan_ace_group(["ace1"], slots={}, fixed_branches={}, fixed_wins={"ace1": {"gp9": {"r2"}}}, **common)
+        assert seen_wins and all(w == {"gp9": {"r2"}} for w in seen_wins), seen_wins
         no_vets = plan_ace_group(["ace1"], slots={}, fixed_branches={}, veteran_pool=[], **common)
     finally:
         cycle_analysis.resolve_group_achievable = orig

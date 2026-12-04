@@ -81,7 +81,7 @@ def race_status_for_character(character, race_id, races, aptitudes, calendar, mo
     return {"status": "impossibile", "winnable": False}
 
 
-def build_calendar_matrix(group_members, races, aptitudes, calendar, mode, min_aptitude):
+def build_calendar_matrix(group_members, races, aptitudes, calendar, mode, min_aptitude, fixed_wins=None):
     """
     Ritorna una lista di righe (una per gara, ordinate per turn_number), ognuna:
       {
@@ -93,25 +93,32 @@ def build_calendar_matrix(group_members, races, aptitudes, calendar, mode, min_a
     personaggio del gruppo la raggiunge a sua volta (vincolo di calendario,
     aptitude E matching di turno propri di quell'altro personaggio, non solo
     lo stesso status grezzo).
+    fixed_wins: dict personaggio -> G1 vinte davvero (veterani): per loro
+    "raggiungibile" = vinta, "impossibile" = non vinta.
     """
+    fixed_wins = fixed_wins or {}
     ordered_races = sorted(races.keys(), key=lambda r: races[r]["turn_number"])
 
     # risoluzione group-aware dei conflitti di turno, una volta per l'intero
     # gruppo (vedi cycle_analysis.resolve_group_achievable)
     resolved_per_member, chosen_per_member = resolve_group_achievable(
         group_members, races, aptitudes, calendar, mode, min_aptitude, return_choices=True,
+        fixed_wins=fixed_wins,
     )
+
+    def status(char, race_id):
+        if char in fixed_wins:
+            won = race_id in resolved_per_member[char]
+            return {"status": "raggiungibile" if won else "impossibile", "winnable": won}
+        return race_status_for_character(
+            char, race_id, races, aptitudes, calendar, mode, resolved_per_member[char], min_aptitude,
+            chosen_per_member[char],
+        )
 
     # precalcolo stato per ogni (personaggio, gara), cosi' il controllo di
     # condivisione non ricalcola nulla
     raw = {
-        race_id: {
-            char: race_status_for_character(
-                char, race_id, races, aptitudes, calendar, mode, resolved_per_member[char], min_aptitude,
-                chosen_per_member[char],
-            )
-            for char in group_members
-        }
+        race_id: {char: status(char, race_id) for char in group_members}
         for race_id in ordered_races
     }
 

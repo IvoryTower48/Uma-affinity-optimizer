@@ -41,7 +41,7 @@ from loop_search import (
 from cycle_analysis import (
     one_hop_exploration, first_cycle_shared_races, all_cycles_shared_races,
     one_hop_exploration_with_sparks, find_best_substitution, best_anchor_loop, best_auto_anchor_loops,
-    best_veteran_anchor_loops,
+    best_veteran_anchor_loops, veteran_fixed_wins,
     suggest_anchor_grandparents, suggest_anchor_grandparent_pairs,
     anchor_signature_spark_plan, apply_anchor_spark_plan,
 )
@@ -1095,12 +1095,14 @@ def api_rental_loop():
             }), 404
         fixed_members.append(resolved)
 
-    def loop_block(anchor, gp_a, gp_b, result, loop_aptitudes):
+    def loop_block(anchor, gp_a, gp_b, result, loop_aptitudes, fixed_wins=None):
         """Parte della risposta comune a tutte le modalita': il loop trovato
-        con calendario e independent training (sulle aptitude del loop)."""
+        con calendario e independent training (sulle aptitude del loop).
+        fixed_wins: G1 vinte davvero dal veterano e dai suoi genitori."""
         members = result["members"]
         full_group = [anchor] + members + [g for g in (gp_a, gp_b) if g is not None]
-        calendar_matrix = build_calendar_matrix(full_group, races, loop_aptitudes, calendar, mode, min_aptitude)
+        calendar_matrix = build_calendar_matrix(full_group, races, loop_aptitudes, calendar, mode, min_aptitude,
+                                                fixed_wins)
         display_members = set(members) | {anchor}
         for row in calendar_matrix:
             row["cells"] = {c: v for c, v in row["cells"].items() if c in display_members}
@@ -1139,7 +1141,7 @@ def api_rental_loop():
             loop_aptitudes = apply_anchor_spark_plan(
                 best["spark_plan"], aptitudes, {best["anchor"], best["gp_a"], best["gp_b"]} - {None})
             groups[group] = {
-                **loop_block(best["anchor"], best["gp_a"], best["gp_b"], best, loop_aptitudes),
+                **loop_block(best["anchor"], best["gp_a"], best["gp_b"], best, loop_aptitudes, best["fixed_wins"]),
                 "veteran_id": best["veteran_id"], "spark_plan": best["spark_plan"],
                 "alternatives": [{"veteran_id": r["veteran_id"], "anchor": r["anchor"], "members": r["members"],
                                   "total_loop_affinity": r["total_loop_affinity"]} for r in found[1:6]],
@@ -1223,8 +1225,9 @@ def api_ace_plan():
         parent2, gp1a, gp1b (nonni via parent1), gp2a, gp2b (via parent2). Un
         ruolo null/assente viene suggerito automaticamente. I nonni arrivano
         solo da un veterano aggiunto come genitore (la UI non li fa scegliere
-        a mano): con parent1_veteran/parent2_veteran = true i nonni di quel
-        ramo sono fissi e un null resta ignoto, mai suggerito. Ogni ace e' un
+        a mano): con parent1_veteran/parent2_veteran = id del veterano i nonni
+        di quel ramo sono fissi e un null resta ignoto, mai suggerito; le G1
+        del veterano e dei suoi genitori sono quelle vinte davvero. Ogni ace e' un
         albero indipendente: lo stesso personaggio puo' essere genitore di piu'
         ace, anche con nonni diversi.
       veteran_ids: assente/null = genitori suggeriti tra i personaggi; lista di
@@ -1266,21 +1269,32 @@ def api_ace_plan():
         for ace in aces
     }
     candidate_pool = restrict_to_owned(universe, owned)
+    library = {v["id"]: v for v in veterans_store.get_veterans(DATA_DIR)}
+
+    # G1 vinte davvero dei veterani aggiunti a mano (<ruolo>_veteran = id;
+    # true senza id = veterano non riconoscibile, G1 ipotetiche)
+    fixed_wins = {ace: {} for ace in aces}
+    for ace in aces:
+        for role in ("parent1", "parent2"):
+            vet = library.get(raw_slots.get(ace, {}).get(f"{role}_veteran"))
+            if vet:
+                fixed_wins[ace].update(veteran_fixed_wins(vet))
 
     veteran_pool = None
     if payload.get("veteran_ids") is not None:
         wanted, known = set(payload["veteran_ids"]), set(universe)
         veteran_pool = [
             {"id": v["id"], "character": v["character"],
-             "gps": tuple((v.get(p) or {}).get("character") for p in ("parent1", "parent2"))}
-            for v in veterans_store.get_veterans(DATA_DIR)
+             "gps": tuple((v.get(p) or {}).get("character") for p in ("parent1", "parent2")),
+             "wins": veteran_fixed_wins(v)}
+            for v in library.values()
             if v["id"] in wanted and v["character"] in known
         ]
 
     try:
         result = plan_ace_group(
             aces, slots, fixed_branches, candidate_pool, matrix, name_map, character_ids, id_weights,
-            calendar, races, aptitudes, mode, min_aptitude, veteran_pool,
+            calendar, races, aptitudes, mode, min_aptitude, veteran_pool, fixed_wins,
         )
     except ValueError as e:
         return jsonify({"error": str(e)}), 400

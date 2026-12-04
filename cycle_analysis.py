@@ -352,7 +352,7 @@ def build_cycle_details(established, matrix, name_map, character_ids, id_weights
 
 
 def resolve_group_achievable(group_members, races, aptitudes, calendar, mode, min_aptitude,
-                             return_choices=False, achievable_cache=None):
+                             return_choices=False, achievable_cache=None, fixed_wins=None):
     """
     Per un gruppo FISSO (qui: i 5 dell'esplorazione a un salto, o del loop),
     ritorna dict[personaggio] -> insieme delle gare DAVVERO raggiungibili,
@@ -371,18 +371,27 @@ def resolve_group_achievable(group_members, races, aptitudes, calendar, mode, mi
     achievable_cache: dict personaggio -> achievable_races_for, riempito qui
     e riusato tra chiamate con gli STESSI races/aptitudes/mode/soglie (la
     ricerca del rental loop ne fa migliaia sugli stessi personaggi).
+    fixed_wins: dict personaggio -> G1 vinte DAVVERO (veterani, fase 7):
+    per loro nessuna ipotesi ne' risoluzione, e contano cosi' anche nella
+    priorita' dei turni contesi degli altri membri.
     """
+    fixed_wins = fixed_wins or {}
     cache = achievable_cache if achievable_cache is not None else {}
+    achievable_per_member = {}
     for c in group_members:
+        if c in fixed_wins:
+            achievable_per_member[c] = set(fixed_wins[c]) & races.keys()
+            continue
         if c not in cache:
             cache[c] = achievable_races_for(c, races, aptitudes, calendar, mode, min_aptitude)
-    achievable_per_member = {c: cache[c] for c in group_members}
+        achievable_per_member[c] = cache[c]
     turn_priority = compute_turn_priority(group_members, races, aptitudes, calendar, mode, min_aptitude,
                                           achievable_per_member)
     priority_key = lambda race_id: turn_priority[race_id]
     resolved = {
-        c: resolve_achievable(c, achievable_per_member[c], races, aptitudes, calendar, mode, priority_key,
-                              return_choices=True)
+        c: (achievable_per_member[c], {}) if c in fixed_wins else
+        resolve_achievable(c, achievable_per_member[c], races, aptitudes, calendar, mode, priority_key,
+                           return_choices=True)
         for c in group_members
     }
     achievable = {c: r[0] for c, r in resolved.items()}
@@ -518,7 +527,7 @@ def apply_anchor_spark_plan(plan: dict, aptitudes: dict, excluded_characters) ->
 
 def best_anchor_loop(anchor, gp_a, gp_b, fixed_members, candidate_pool, matrix,
                       name_map, character_ids, id_weights, races, aptitudes,
-                      calendar, mode, min_aptitude):
+                      calendar, mode, min_aptitude, fixed_wins=None):
     """
     Cerca la rotazione di ANCHOR_LOOP_SIZE personaggi posseduti che, insieme
     all'anchor fisso (+ le sue nonne/nonni se noti), massimizza la somma
@@ -536,6 +545,7 @@ def best_anchor_loop(anchor, gp_a, gp_b, fixed_members, candidate_pool, matrix,
     Ritorna dict {members, cycles, total_loop_affinity}, o None se nessuna
     combinazione valida e' stata trovata. Solleva ValueError se fixed_members
     e' troppo numeroso o condivide un nome base con se stesso/anchor/gp_a/gp_b.
+    fixed_wins: G1 vinte davvero (veterani), vedi resolve_group_achievable.
     """
     if len(fixed_members) > ANCHOR_LOOP_SIZE:
         raise ValueError(
@@ -569,7 +579,7 @@ def best_anchor_loop(anchor, gp_a, gp_b, fixed_members, candidate_pool, matrix,
         # stesso gruppo per entrambi i versi: le gare risolte non dipendono dall'ordine
         resolved_per_member = resolve_group_achievable(
             [anchor] + candidate_members + anchor_group[1:], races, aptitudes, calendar, mode, min_aptitude,
-            achievable_cache=achievable_cache,
+            achievable_cache=achievable_cache, fixed_wins=fixed_wins,
         )
         for members in orderings:
             established = build_anchor_loop_schedule(anchor, members, gp_a, gp_b)
@@ -585,6 +595,7 @@ def best_anchor_loop(anchor, gp_a, gp_b, fixed_members, candidate_pool, matrix,
 
 
 AUTO_ANCHOR_SHORTLIST = 15  # scelta dell'utente (2026-12-03): ~14 s
+VETERAN_SHORTLIST = 30  # scelta dell'utente (2026-12-04): attesa < 60 s totali va bene
 
 
 def _rough_anchor_score(anchor, fixed_members, candidate_pool, matrix):
@@ -639,20 +650,53 @@ def veteran_spark_plan(veteran):
                                          (veteran, veteran.get("parent1"), veteran.get("parent2"))))
 
 
+def veteran_fixed_wins(veteran):
+    """G1 vinte DAVVERO dal veterano e dai suoi genitori noti: dict
+    personaggio -> insieme (campo assente = nessuna G1, scelta dell'utente:
+    contano solo i dati reali)."""
+    entities = [veteran] + [e for e in (veteran.get("parent1"), veteran.get("parent2")) if e and e.get("character")]
+    return {e["character"]: set(e.get("won_races") or []) for e in entities}
+
+
+def _patch_real_wins(matrix, fixed_wins, races, aptitudes, calendar, mode, min_aptitude):
+    """Copia di 'matrix' con la parte gare delle coppie che toccano un
+    veterano ricalcolata sulle sue G1 vere (l'altro: ipotetiche, senza la
+    risoluzione dei turni di gruppo -- stima, come la matrice stessa)."""
+    achievable = {}
+
+    def wins(c):
+        if c in fixed_wins:
+            return fixed_wins[c]
+        if c not in achievable:
+            achievable[c] = achievable_races_for(c, races, aptitudes, calendar, mode, min_aptitude)
+        return achievable[c]
+
+    out = dict(matrix)
+    for (a, b), entry in matrix.items():
+        if a in fixed_wins or b in fixed_wins:
+            race = len(wins(a) & wins(b)) * RACE_SHARED_WIN_POINTS
+            out[(a, b)] = {**entry, "race": race, "total": entry["base"] + race}
+    return out
+
+
 def _rough_veteran_score(anchor, gps, fixed_members, candidate_pool, name_map, character_ids,
-                         id_weights, races, aptitudes, calendar, mode, min_aptitude):
+                         id_weights, races, aptitudes, calendar, mode, min_aptitude, fixed_wins):
     """Rosa veloce di un veterano con le SUE pink gia' in 'aptitudes': le
     pink alzano le aptitude di tutti i membri, quindi contano soprattutto le
     coppie membro-membro. Riga dell'anchor sui posseduti, i 20 migliori
     (shortlist_candidates_for_fixed) + fissi + nonni in una mini-matrice,
-    poi la miglior somma di coppie anchor/nonni/membri tra loro."""
+    coppie con anchor/nonni sulle loro G1 vere (fixed_wins), poi la miglior
+    somma di coppie anchor/nonni/membri tra loro + coppie anchor-nonni."""
     taken = {base_character(c) for c in [anchor, *gps, *fixed_members]}
     others = [c for c in candidate_pool if base_character(c) not in taken]
-    matrix = recompute_character_row(anchor, others + list(fixed_members), name_map, character_ids, id_weights,
-                                     calendar, races, aptitudes, min_aptitude, mode)
+    matrix = recompute_character_row(anchor, others + list(fixed_members) + list(gps), name_map, character_ids,
+                                     id_weights, calendar, races, aptitudes, min_aptitude, mode)
+    matrix = _patch_real_wins(matrix, fixed_wins, races, aptitudes, calendar, mode, min_aptitude)
     short = shortlist_candidates_for_fixed([anchor], others, matrix)
-    matrix.update(build_score_matrix(short + list(gps) + list(fixed_members), name_map, character_ids,
-                                     id_weights, calendar, races, aptitudes, min_aptitude, mode))
+    matrix.update(_patch_real_wins(
+        build_score_matrix(short + list(gps) + list(fixed_members), name_map, character_ids,
+                           id_weights, calendar, races, aptitudes, min_aptitude, mode),
+        fixed_wins, races, aptitudes, calendar, mode, min_aptitude))
     best = 0
     for combo in combinations(short, ANCHOR_LOOP_SIZE - len(fixed_members)):
         if has_duplicate_base(combo):
@@ -660,20 +704,23 @@ def _rough_veteran_score(anchor, gps, fixed_members, candidate_pool, name_map, c
         members = list(fixed_members) + list(combo)
         best = max(best, sum(pair_score(a, b, matrix) for a, b in combinations(members, 2))
                    + sum(pair_score(p, m, matrix) for p in (anchor, *gps) for m in members))
-    return best
+    return best + sum(pair_score(anchor, g, matrix) for g in gps)
 
 
 def best_veteran_anchor_loops(veterans, fixed_members, candidate_pool, matrix, name_map,
                               character_ids, id_weights, races, aptitudes, calendar, mode,
-                              min_aptitude, shortlist=AUTO_ANCHOR_SHORTLIST):
+                              min_aptitude, shortlist=VETERAN_SHORTLIST):
     """
     Rental modalita' Veterani: anchor = un veterano della lista, con i suoi
     nonni veri e le sue pink reali (veteran_spark_plan, applicate a tutti
     tranne anchor e nonni, come il piano spark manuale). Rosa veloce sulla
     matrice CON le pink del veterano (_rough_veteran_score), poi calcolo
     completo sui primi 'shortlist': per ognuno matrice ricalcolata (~0.3 s)
-    + best_anchor_loop. Misurato (2026-12-04, 249 veterani reali): rosa
-    ~7 s; il migliore vero era #8, i 6 migliori veri entro i primi 15.
+    + best_anchor_loop. Anchor e nonni contano con le G1 vinte davvero
+    (veteran_fixed_wins, fase 7). Misurato (2026-12-04, 249 veterani reali,
+    prima delle G1 vere): rosa ~7 s; il migliore vero era #8, i 6 migliori
+    veri entro i primi 15. Con le G1 vere la rosa e' meno precisa (migliore
+    vero #9, 4o e 5o vero #24 e #18): da qui VETERAN_SHORTLIST = 30.
     ponytail: euristica, non garanzia (provarli tutti ~230 s); alzare
     shortlist se sbaglia.
     Veterani con personaggio/nonni della stessa base dei fissi (o tra loro)
@@ -689,24 +736,30 @@ def best_veteran_anchor_loops(veterans, fixed_members, candidate_pool, matrix, n
         if has_duplicate_base(group) or fixed_bases & {base_character(c) for c in group}:
             continue
         plan = veteran_spark_plan(vet)
+        wins = veteran_fixed_wins(vet)
         vet_aptitudes = apply_anchor_spark_plan(plan, aptitudes, set(group))
         rough = _rough_veteran_score(anchor, group[1:], fixed_members, candidate_pool, name_map,
-                                     character_ids, id_weights, races, vet_aptitudes, calendar, mode, min_aptitude)
-        entries.append((rough, vet, gps, plan, vet_aptitudes))
+                                     character_ids, id_weights, races, vet_aptitudes, calendar, mode, min_aptitude,
+                                     wins)
+        entries.append((rough, vet, gps, plan, vet_aptitudes, wins))
     entries.sort(key=lambda e: e[0], reverse=True)
 
     results = []
-    for _, vet, (gp_a, gp_b), plan, vet_aptitudes in entries[:shortlist]:
+    for _, vet, (gp_a, gp_b), plan, vet_aptitudes, wins in entries[:shortlist]:
         anchor = vet["character"]
         vet_matrix = matrix
         if plan:
             vet_matrix = build_score_matrix(list(vet_aptitudes), name_map, character_ids, id_weights,
                                             calendar, races, vet_aptitudes, min_aptitude, mode)
+        # la rosa dei membri (shortlist_candidates_for_fixed) legge la matrice:
+        # coppie col veterano sulle sue G1 vere
+        vet_matrix = _patch_real_wins(vet_matrix, wins, races, vet_aptitudes, calendar, mode, min_aptitude)
         found = best_anchor_loop(anchor, gp_a, gp_b, fixed_members, candidate_pool, vet_matrix, name_map,
-                                 character_ids, id_weights, races, vet_aptitudes, calendar, mode, min_aptitude)
+                                 character_ids, id_weights, races, vet_aptitudes, calendar, mode, min_aptitude,
+                                 fixed_wins=wins)
         if found:
             results.append({"veteran_id": vet["id"], "anchor": anchor, "gp_a": gp_a, "gp_b": gp_b,
-                            "spark_plan": plan, **found})
+                            "spark_plan": plan, "fixed_wins": wins, **found})
     results.sort(key=lambda r: r["total_loop_affinity"], reverse=True)
     return results
 
@@ -1137,4 +1190,6 @@ if __name__ == "__main__":
          "parent2": {"pink_sparks": [{"name_en": "Mile", "stars": 1}]}}
     assert veteran_spark_plan(v) == {"mile": 5}, veteran_spark_plan(v)
     assert veteran_spark_plan({"pink_sparks": [], "parent1": None}) == {}
+    assert veteran_fixed_wins({"character": "a", "won_races": ["x"], "parent1": {"character": "b"},
+                               "parent2": None}) == {"a": {"x"}, "b": set()}
     print("cycle_analysis: self-check OK")
