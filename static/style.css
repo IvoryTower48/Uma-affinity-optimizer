@@ -643,9 +643,25 @@ select, input[type="number"], input[type="text"], input[type="search"] {
 }
 
 .ace-spark-summary-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
   font-weight: 700;
   font-size: var(--fs-sm);
   margin-bottom: 0.4rem;
+}
+
+.spark-view-switch { display: flex; gap: 0.25rem; }
+
+/* Probabilita' sulla chip (stile uma.moe): % o numero atteso per le blu. */
+.spark-rate {
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  padding: 0 0.3rem;
+  border-radius: var(--radius-sm);
+  background: var(--bg-sunken);
+  color: var(--text);
 }
 
 .ace-spark-row {
@@ -741,7 +757,7 @@ select, input[type="number"], input[type="text"], input[type="search"] {
   flex-shrink: 0;
 }
 
-.lang-button, .theme-button, .layout-button {
+.lang-button, .theme-button, .layout-button, .spark-view-button {
   background: var(--bg-sunken);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
@@ -753,12 +769,12 @@ select, input[type="number"], input[type="text"], input[type="search"] {
   cursor: pointer;
 }
 
-.lang-button:hover, .theme-button:hover, .layout-button:hover {
+.lang-button:hover, .theme-button:hover, .layout-button:hover, .spark-view-button:hover {
   color: var(--primary-text);
 }
 
-.lang-button-active, .theme-button-active, .layout-button-active,
-.lang-button-active:hover, .theme-button-active:hover, .layout-button-active:hover {
+.lang-button-active, .theme-button-active, .layout-button-active, .spark-view-button-active,
+.lang-button-active:hover, .theme-button-active:hover, .layout-button-active:hover, .spark-view-button-active:hover {
   background: var(--primary-fill);
   border-color: var(--primary-fill);
   color: var(--primary-contrast);
@@ -2109,8 +2125,7 @@ details.collapsible-list summary {
   width: 220px;
 }
 
-.veteran-info-line,
-.veteran-imported-info p {
+.veteran-info-line {
   margin: 0.2rem 0;
   font-size: var(--fs-sm);
   color: var(--text-muted);
@@ -2177,13 +2192,6 @@ details.collapsible-list summary {
   font-size: var(--fs-md);
 }
 
-.veteran-spark-group-label {
-  font-size: var(--fs-xs);
-  color: var(--text-muted);
-  min-width: 2.6rem;
-}
-
-.veteran-spark-group { align-items: center; }
 
 .veteran-list-item-name {
   flex: 1;

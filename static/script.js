@@ -230,6 +230,12 @@ const I18N = {
     ace_tree_suggested: "suggerito",
     ace_spark_summary_title: "Spark degli antenati",
     ace_spark_summary_empty: "Nessuna spark nota: aggiungi un veterano come genitore.",
+    spark_view_inh: "Per ispirazione",
+    spark_view_run: "Per carriera",
+    spark_view_stars: "★ Stelle",
+    spark_view_carriers: "× Portatori",
+    spark_view_rates_disabled: "Calcola il piano per vedere le probabilità",
+    veteran_spark_summary_title: "Spark della linea",
     ace_results_hint: "Albero e affinità di ogni ace nella sua tab.",
     opt_auto: "(automatico)",
     ace_heading: "Piano ace",
@@ -556,6 +562,12 @@ const I18N = {
     ace_tree_suggested: "suggested",
     ace_spark_summary_title: "Ancestors' sparks",
     ace_spark_summary_empty: "No known sparks: add a veteran as a parent.",
+    spark_view_inh: "Per inspiration",
+    spark_view_run: "Per run",
+    spark_view_stars: "★ Stars",
+    spark_view_carriers: "× Carriers",
+    spark_view_rates_disabled: "Run the plan to see the chances",
+    veteran_spark_summary_title: "Lineage sparks",
     ace_results_hint: "Each ace's tree and affinity are in its tab.",
     opt_auto: "(auto)",
     ace_heading: "Ace plan",
@@ -4300,24 +4312,6 @@ async function saveVeteranName(veteranId, name) {
   renderVeteransList();
 }
 
-// Chip in sola lettura delle spark bianche/di gara di un veterano o di un suo
-// genitore: i veterani si importano gia' finiti (2026-11-22), niente modifica.
-function buildSparkChips(whiteSparks, raceSparks) {
-  const chipRow = document.createElement("div");
-  chipRow.className = "ace-slot-sparks";
-  [
-    ...whiteSparks.map(s => ({ ...s, sparkType: "white" })),
-    ...raceSparks.map(s => ({ ...s, sparkType: "race" })),
-  ].forEach(spark => {
-    const chip = document.createElement("span");
-    chip.className = "ace-slot-spark-chip";
-    chip.dataset.cat = spark.sparkType;
-    chip.textContent = `${spark.name_en} ${"★".repeat(spark.stars)}`;
-    chipRow.appendChild(chip);
-  });
-  return chipRow;
-}
-
 // Un genitore del veterano (= futuro nonno dell'ace): personaggio, spark e
 // la sua affinita' col veterano (vedi _veteran_lineage_affinity in app.py).
 function buildVeteranParentInfo(veteran, slot) {
@@ -4333,8 +4327,6 @@ function buildVeteranParentInfo(veteran, slot) {
   name.textContent = parent ? formatCharacterName(parent.character) : t("opt_none");
   wrap.appendChild(name);
   if (parent) {
-    wrap.appendChild(buildSparkChips(parent.white_sparks, parent.race_sparks));
-    wrap.appendChild(buildImportedSparkInfo(parent));
     const g = veteran.affinity && veteran.affinity.grandparents[slot];
     if (g) {
       const line = document.createElement("p");
@@ -4443,38 +4435,6 @@ function buildVeteranScore(v) {
   return el;
 }
 
-// Dati in sola lettura di un veterano importato (o di un suo genitore):
-// spark blu/rosa/verdi e G1 vinte. Niente per un veterano creato a mano.
-function buildImportedSparkInfo(entity) {
-  const wrap = document.createElement("div");
-  wrap.className = "veteran-imported-info";
-  const groups = [
-    ["veteran_sparks_blue", entity.blue_sparks],
-    ["veteran_sparks_pink", entity.pink_sparks],
-    ["veteran_sparks_green", entity.green_sparks],
-  ];
-  // Chip colorate per categoria (sola lettura): sono le spark che decidono
-  // un genitore, quindi devono pesare almeno quanto quelle bianche.
-  groups.forEach(([key, sparks]) => {
-    if (!sparks || sparks.length === 0) return;
-    const line = document.createElement("div");
-    line.className = "ace-slot-sparks veteran-spark-group";
-    const label = document.createElement("span");
-    label.className = "veteran-spark-group-label";
-    label.textContent = t(key);
-    line.appendChild(label);
-    sparks.forEach(s => {
-      const chip = document.createElement("span");
-      chip.className = "ace-slot-spark-chip";
-      chip.dataset.cat = key.replace("veteran_sparks_", "");
-      chip.textContent = `${s.name_en} ${"★".repeat(s.stars)}`;
-      line.appendChild(chip);
-    });
-    wrap.appendChild(line);
-  });
-  return wrap;
-}
-
 // Dettaglio del veterano selezionato, in sola lettura (salvo il nome, che
 // distingue le copie): "Aggiungi all'ace" (lo carica come genitore dello
 // slot scelto, i suoi genitori diventano i nonni) accanto a "Cancella veterano".
@@ -4568,8 +4528,10 @@ function renderVeteranDetail() {
     veteranDetailEl.appendChild(info);
   }
 
-  veteranDetailEl.appendChild(buildSparkChips(v.white_sparks, v.race_sparks));
-  veteranDetailEl.appendChild(buildImportedSparkInfo(v));
+  const sparkBox = document.createElement("div");
+  sparkBox.className = "ace-spark-summary";
+  sparkBox.appendChild(buildVeteranSparkSummary(v));
+  veteranDetailEl.appendChild(sparkBox);
 
   // G1 vinte: una volta sola, sul veterano (= futuro genitore). Tendina
   // chiusa = solo il totale; aperta = elenco in ordine di calendario.
@@ -5098,29 +5060,71 @@ function buildAceNode(aceIndex, role) {
 
 // Riepilogo stile uma.moe: per categoria, ogni spark con le stelle SOMMATE
 // sui 6 antenati (come conta l'eredita') e chi la porta.
-function buildAceSparkSummary(aceIndex) {
+// Spark unite per nome (stile uma.moe), per il piano ace e per il popup
+// veterani. ancestors: [{character, cardId, label, affinity, data}], data con
+// <cat>_sparks; affinity undefined = non nota (piano non calcolato): solo conteggi.
+// Due toggle condivisi: % per ispirazione / per carriera (2 ispirazioni,
+// almeno una volta) e stelle sommate / numero di portatori. Blu = numero
+// atteso di attivazioni (quasi sempre 100%, la % non direbbe nulla).
+let sparkRateView = "run";     // "run" | "inh"
+let sparkCountView = "stars";  // "stars" | "carriers"
+
+function sparkRate(cat, carriers) {
+  if (carriers.some(c => c.affinity === undefined)) return null;
+  const ps = carriers.map(c => Math.min(inspirationChanceJs(cat, c.stars, c.affinity), 100) / 100);
+  const events = sparkRateView === "run" ? 2 : 1;
+  if (cat === "blue") return `${(ps.reduce((a, p) => a + p, 0) * events).toFixed(2)}x`;
+  return `${((1 - ps.reduce((a, p) => a * (1 - p), 1) ** events) * 100).toFixed(2)}%`;
+}
+
+function rerenderSparkViews() {
+  ["1", "2", "3"].forEach(renderAceTree);
+  renderVeteranDetail();
+}
+
+function buildSparkViewSwitch(options, current, disabled, onPick) {
+  const wrap = document.createElement("span");
+  wrap.className = "spark-view-switch";
+  options.forEach(([value, labelKey]) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "spark-view-button" + (value === current && !disabled ? " spark-view-button-active" : "");
+    btn.textContent = t(labelKey);
+    btn.disabled = disabled;
+    btn.addEventListener("click", () => { onPick(value); rerenderSparkViews(); });
+    wrap.appendChild(btn);
+  });
+  return wrap;
+}
+
+function buildSparkSummary(titleText, ancestors, emptyText) {
   const box = document.createElement("div");
   const title = document.createElement("div");
   title.className = "ace-spark-summary-title";
-  title.textContent = t("ace_spark_summary_title");
+  const titleSpan = document.createElement("span");
+  titleSpan.textContent = titleText;
+  const hasRates = ancestors.length > 0 && ancestors.every(a => a.affinity !== undefined);
+  const rateSwitch = buildSparkViewSwitch([["inh", "spark_view_inh"], ["run", "spark_view_run"]], sparkRateView,
+    !hasRates, v => { sparkRateView = v; });
+  if (!hasRates) rateSwitch.title = t("spark_view_rates_disabled");
+  title.append(titleSpan, rateSwitch,
+    buildSparkViewSwitch([["stars", "spark_view_stars"], ["carriers", "spark_view_carriers"]], sparkCountView,
+      false, v => { sparkCountView = v; }));
   box.appendChild(title);
 
   const byCat = {};
-  ANCESTOR_ROLES.forEach(role => {
-    const anc = aceAncestor(aceIndex, role);
-    SPARK_CATEGORIES.forEach(cat => (anc.data[`${cat}_sparks`] || []).forEach(s => {
-      const entries = byCat[cat] = byCat[cat] || {};
-      const e = entries[s.spark_id] = entries[s.spark_id] || { name: s.name_en, total: 0, carriers: [] };
-      e.total += s.stars;
-      e.carriers.push({ character: anc.character, cardId: anc.data.card_id, role, stars: s.stars });
-    }));
-  });
+  ancestors.forEach(anc => SPARK_CATEGORIES.forEach(cat => (anc.data[`${cat}_sparks`] || []).forEach(s => {
+    const entries = byCat[cat] = byCat[cat] || {};
+    const e = entries[s.name_en] = entries[s.name_en] || { name: s.name_en, total: 0, carriers: [] };
+    e.total += s.stars;
+    e.carriers.push({ ...anc, stars: s.stars });
+  })));
 
   const cats = SPARK_CATEGORIES.filter(c => byCat[c]);
   if (!cats.length) {
     const p = document.createElement("p");
     p.className = "placeholder";
-    p.textContent = t("ace_spark_summary_empty");
+    p.textContent = emptyText;
     box.appendChild(p);
     return box;
   }
@@ -5139,12 +5143,19 @@ function buildAceSparkSummary(aceIndex) {
         const item = document.createElement("span");
         item.className = "ace-slot-spark-chip ace-spark-item";
         item.dataset.cat = cat;
-        item.textContent = `${e.name} ${e.total}★`;
+        item.textContent = sparkCountView === "stars" ? `${e.total}★ ${e.name}` : `${e.carriers.length}× ${e.name}`;
+        const rate = sparkRate(cat, e.carriers);
+        if (rate) {
+          const badge = document.createElement("span");
+          badge.className = "spark-rate";
+          badge.textContent = rate;
+          item.appendChild(badge);
+        }
         e.carriers.forEach(c => {
           const portrait = buildPortraitWrap(c.character, c.cardId);
           portrait.classList.add("ace-spark-carrier");
           const costume = costumeLabel(c.cardId);
-          portrait.title = `${t(`label_ace_${c.role}`)}: ${formatCharacterName(c.character)}${costume ? ` (${costume})` : ""} ${"★".repeat(c.stars)}`;
+          portrait.title = `${c.label}: ${formatCharacterName(c.character)}${costume ? ` (${costume})` : ""} ${"★".repeat(c.stars)}${c.affinity !== undefined ? ` · IA ${c.affinity}` : ""}`;
           item.appendChild(portrait);
         });
         list.appendChild(item);
@@ -5153,6 +5164,34 @@ function buildAceSparkSummary(aceIndex) {
     box.appendChild(row);
   });
   return box;
+}
+
+function buildAceSparkSummary(aceIndex) {
+  const cycle = aceCycle(aceIndex);
+  const ancestors = ANCESTOR_ROLES.map(role => {
+    const anc = aceAncestor(aceIndex, role);
+    return {
+      character: anc.character, cardId: anc.data.card_id, label: t(`label_ace_${role}`), data: anc.data,
+      affinity: cycle ? cycle.individual_affinity[role] : undefined,
+    };
+  }).filter(a => a.character);
+  return buildSparkSummary(t("ace_spark_summary_title"), ancestors, t("ace_spark_summary_empty"));
+}
+
+// Linea di un veterano senza ace (come uma.moe): il veterano con la sua
+// affinita' totale, ogni genitore con la propria (vedi _veteran_lineage_affinity).
+function buildVeteranSparkSummary(v) {
+  const aff = v.affinity || { total: 0, grandparents: {} };
+  const ancestors = [{ character: v.character, cardId: v.card_id, label: v.name, data: v, affinity: aff.total }];
+  ["parent1", "parent2"].forEach(slot => {
+    const gp = v[slot];
+    if (!gp) return;
+    ancestors.push({
+      character: gp.character, cardId: gp.card_id, label: t(`label_ace_${slot}`), data: gp,
+      affinity: aff.grandparents[slot] ? aff.grandparents[slot].total : 0,
+    });
+  });
+  return buildSparkSummary(t("veteran_spark_summary_title"), ancestors, t("ace_spark_summary_empty"));
 }
 
 function renderAceTree(aceIndex) {
