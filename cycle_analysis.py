@@ -76,7 +76,8 @@ from itertools import combinations
 from affinity import base_affinity_three, achievable_races_for, resolve_achievable
 from display_names import format_character_name, format_race_name
 from config import RACE_SHARED_WIN_POINTS, RACE_PRIORITY_OVERRIDE, ANCHOR_LOOP_SIZE, MIN_APTITUDE
-from loop_search import has_duplicate_base, pair_score, shortlist_candidates_for_fixed
+from loop_search import (build_score_matrix, has_duplicate_base, pair_score, recompute_character_row,
+                         shortlist_candidates_for_fixed)
 from naming import base_character
 from aptitude_inheritance import (
     apply_character_spark_plan, validate_spark_plan, validate_signature_spark, spark_plan_warning,
@@ -586,6 +587,16 @@ def best_anchor_loop(anchor, gp_a, gp_b, fixed_members, candidate_pool, matrix,
 AUTO_ANCHOR_SHORTLIST = 15  # scelta dell'utente (2026-12-03): ~14 s
 
 
+def _rough_anchor_score(anchor, fixed_members, candidate_pool, matrix):
+    """Rosa veloce degli anchor: affinita' di coppia verso i fissi + le
+    migliori verso i posseduti rimanenti (fino a 3 membri)."""
+    own = base_character(anchor)
+    fixed_bases = {base_character(f) for f in fixed_members}
+    rest = sorted((pair_score(anchor, c, matrix) for c in candidate_pool
+                   if base_character(c) != own and base_character(c) not in fixed_bases), reverse=True)
+    return sum(pair_score(anchor, f, matrix) for f in fixed_members) + sum(rest[:ANCHOR_LOOP_SIZE - len(fixed_members)])
+
+
 def best_auto_anchor_loops(anchor_candidates, fixed_members, candidate_pool, matrix,
                            name_map, character_ids, id_weights, races, aptitudes,
                            calendar, mode, min_aptitude, shortlist=AUTO_ANCHOR_SHORTLIST):
@@ -599,20 +610,103 @@ def best_auto_anchor_loops(anchor_candidates, fixed_members, candidate_pool, mat
     Ritorna i risultati di best_anchor_loop (+ chiave 'anchor'), migliore prima.
     """
     fixed_bases = {base_character(f) for f in fixed_members}
-
-    def rough(anchor):
-        own = base_character(anchor)
-        rest = sorted((pair_score(anchor, c, matrix) for c in candidate_pool
-                       if base_character(c) != own and base_character(c) not in fixed_bases), reverse=True)
-        return sum(pair_score(anchor, f, matrix) for f in fixed_members) + sum(rest[:ANCHOR_LOOP_SIZE - len(fixed_members)])
-
-    ranked = sorted((a for a in anchor_candidates if base_character(a) not in fixed_bases), key=rough, reverse=True)
+    ranked = sorted((a for a in anchor_candidates if base_character(a) not in fixed_bases),
+                    key=lambda a: _rough_anchor_score(a, fixed_members, candidate_pool, matrix), reverse=True)
     results = []
     for anchor in ranked[:shortlist]:
         found = best_anchor_loop(anchor, None, None, fixed_members, candidate_pool, matrix, name_map,
                                  character_ids, id_weights, races, aptitudes, calendar, mode, min_aptitude)
         if found:
             results.append({"anchor": anchor, **found})
+    results.sort(key=lambda r: r["total_loop_affinity"], reverse=True)
+    return results
+
+
+def veteran_pink(entity):
+    """Pink di superficie/distanza di un veterano o di un suo genitore ->
+    {categoria: stelle} (formato della spark "firma"), None se manca o e'
+    di stile (lo stile non conta per l'affinita')."""
+    for spark in (entity or {}).get("pink_sparks") or []:
+        category = spark["name_en"].lower()
+        if category in MIN_APTITUDE:
+            return {category: spark["stars"]}
+    return None
+
+
+def veteran_spark_plan(veteran):
+    """Pink REALI del veterano (x2) e dei suoi genitori = nonni dell'anchor (x1)."""
+    return anchor_signature_spark_plan(*(veteran_pink(e) for e in
+                                         (veteran, veteran.get("parent1"), veteran.get("parent2"))))
+
+
+def _rough_veteran_score(anchor, gps, fixed_members, candidate_pool, name_map, character_ids,
+                         id_weights, races, aptitudes, calendar, mode, min_aptitude):
+    """Rosa veloce di un veterano con le SUE pink gia' in 'aptitudes': le
+    pink alzano le aptitude di tutti i membri, quindi contano soprattutto le
+    coppie membro-membro. Riga dell'anchor sui posseduti, i 20 migliori
+    (shortlist_candidates_for_fixed) + fissi + nonni in una mini-matrice,
+    poi la miglior somma di coppie anchor/nonni/membri tra loro."""
+    taken = {base_character(c) for c in [anchor, *gps, *fixed_members]}
+    others = [c for c in candidate_pool if base_character(c) not in taken]
+    matrix = recompute_character_row(anchor, others + list(fixed_members), name_map, character_ids, id_weights,
+                                     calendar, races, aptitudes, min_aptitude, mode)
+    short = shortlist_candidates_for_fixed([anchor], others, matrix)
+    matrix.update(build_score_matrix(short + list(gps) + list(fixed_members), name_map, character_ids,
+                                     id_weights, calendar, races, aptitudes, min_aptitude, mode))
+    best = 0
+    for combo in combinations(short, ANCHOR_LOOP_SIZE - len(fixed_members)):
+        if has_duplicate_base(combo):
+            continue
+        members = list(fixed_members) + list(combo)
+        best = max(best, sum(pair_score(a, b, matrix) for a, b in combinations(members, 2))
+                   + sum(pair_score(p, m, matrix) for p in (anchor, *gps) for m in members))
+    return best
+
+
+def best_veteran_anchor_loops(veterans, fixed_members, candidate_pool, matrix, name_map,
+                              character_ids, id_weights, races, aptitudes, calendar, mode,
+                              min_aptitude, shortlist=AUTO_ANCHOR_SHORTLIST):
+    """
+    Rental modalita' Veterani: anchor = un veterano della lista, con i suoi
+    nonni veri e le sue pink reali (veteran_spark_plan, applicate a tutti
+    tranne anchor e nonni, come il piano spark manuale). Rosa veloce sulla
+    matrice CON le pink del veterano (_rough_veteran_score), poi calcolo
+    completo sui primi 'shortlist': per ognuno matrice ricalcolata (~0.3 s)
+    + best_anchor_loop. Misurato (2026-12-04, 249 veterani reali): rosa
+    ~7 s; il migliore vero era #8, i 6 migliori veri entro i primi 15.
+    ponytail: euristica, non garanzia (provarli tutti ~230 s); alzare
+    shortlist se sbaglia.
+    Veterani con personaggio/nonni della stessa base dei fissi (o tra loro)
+    saltati. Ritorna i risultati di best_anchor_loop + veteran_id, anchor,
+    gp_a, gp_b, spark_plan; migliore prima.
+    """
+    fixed_bases = {base_character(f) for f in fixed_members}
+    entries = []
+    for vet in veterans:
+        anchor = vet["character"]
+        gps = tuple((vet.get(p) or {}).get("character") for p in ("parent1", "parent2"))
+        group = [anchor] + [g for g in gps if g]
+        if has_duplicate_base(group) or fixed_bases & {base_character(c) for c in group}:
+            continue
+        plan = veteran_spark_plan(vet)
+        vet_aptitudes = apply_anchor_spark_plan(plan, aptitudes, set(group))
+        rough = _rough_veteran_score(anchor, group[1:], fixed_members, candidate_pool, name_map,
+                                     character_ids, id_weights, races, vet_aptitudes, calendar, mode, min_aptitude)
+        entries.append((rough, vet, gps, plan, vet_aptitudes))
+    entries.sort(key=lambda e: e[0], reverse=True)
+
+    results = []
+    for _, vet, (gp_a, gp_b), plan, vet_aptitudes in entries[:shortlist]:
+        anchor = vet["character"]
+        vet_matrix = matrix
+        if plan:
+            vet_matrix = build_score_matrix(list(vet_aptitudes), name_map, character_ids, id_weights,
+                                            calendar, races, vet_aptitudes, min_aptitude, mode)
+        found = best_anchor_loop(anchor, gp_a, gp_b, fixed_members, candidate_pool, vet_matrix, name_map,
+                                 character_ids, id_weights, races, vet_aptitudes, calendar, mode, min_aptitude)
+        if found:
+            results.append({"veteran_id": vet["id"], "anchor": anchor, "gp_a": gp_a, "gp_b": gp_b,
+                            "spark_plan": plan, **found})
     results.sort(key=lambda r: r["total_loop_affinity"], reverse=True)
     return results
 
@@ -1035,3 +1129,12 @@ def find_best_substitution(child, top4_ordered, spark_plan, matrix, name_map,
         "baseline_total_loop_affinity": baseline_total,
         "best_substitution": best,
     }
+
+
+if __name__ == "__main__":
+    v = {"pink_sparks": [{"name_en": "Mile", "stars": 2}],
+         "parent1": {"pink_sparks": [{"name_en": "Front Runner", "stars": 3}]},
+         "parent2": {"pink_sparks": [{"name_en": "Mile", "stars": 1}]}}
+    assert veteran_spark_plan(v) == {"mile": 5}, veteran_spark_plan(v)
+    assert veteran_spark_plan({"pink_sparks": [], "parent1": None}) == {}
+    print("cycle_analysis: self-check OK")

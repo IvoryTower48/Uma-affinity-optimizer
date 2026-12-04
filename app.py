@@ -41,6 +41,7 @@ from loop_search import (
 from cycle_analysis import (
     one_hop_exploration, first_cycle_shared_races, all_cycles_shared_races,
     one_hop_exploration_with_sparks, find_best_substitution, best_anchor_loop, best_auto_anchor_loops,
+    best_veteran_anchor_loops,
     suggest_anchor_grandparents, suggest_anchor_grandparent_pairs,
     anchor_signature_spark_plan, apply_anchor_spark_plan,
 )
@@ -981,6 +982,14 @@ def api_rental_loop():
         anche uno solo manca, quei termini sono omessi (mai stimati a 0).
       fixed_members: 0-3 personaggi posseduti gia' scelti per la rotazione
         (il resto viene cercato per massimizzare l'affinita' congiunta con l'anchor).
+      veteran_ids: assente/null = modalita' Personaggi (sopra). Lista di id =
+        modalita' Veterani: anchor scelto tra QUESTI veterani (la UI li filtra),
+        con nonni veri e pink reali (cycle_analysis.best_veteran_anchor_loops);
+        anchor/nonni/piano spark dell'input ignorati. Risposta {veteran_mode,
+        owned, borrowed, warning}: owned = miglior veterano posseduto, borrowed
+        = miglior prestito uma.moe, ciascuno null o {anchor, anchor_gp_a,
+        anchor_gp_b, members, cycles, gp_known, total_loop_affinity,
+        calendar_matrix, meta_parents, veteran_id, spark_plan, alternatives (5)}.
     """
     payload = request.get_json()
     try:
@@ -1008,7 +1017,10 @@ def api_rental_loop():
 
     # anchor vuoto = "(automatico)" (fase 4): cercato tra tutti i personaggi
     # (filtro Global compreso), senza nonni ne' piano spark (scelta utente).
-    auto_anchor = not payload.get("anchor")
+    # veteran_ids (fase 5) = modalita' Veterani: anchor, nonni e pink dai
+    # veterani, quindi l'input manuale e' ignorato come in automatico.
+    veteran_mode = payload.get("veteran_ids") is not None
+    auto_anchor = not payload.get("anchor") or veteran_mode
     anchor = gp_a = gp_b = None
     if not auto_anchor:
         anchor, error = resolve_single(payload["anchor"], "anchor")
@@ -1083,6 +1095,57 @@ def api_rental_loop():
             }), 404
         fixed_members.append(resolved)
 
+    def loop_block(anchor, gp_a, gp_b, result, loop_aptitudes):
+        """Parte della risposta comune a tutte le modalita': il loop trovato
+        con calendario e independent training (sulle aptitude del loop)."""
+        members = result["members"]
+        full_group = [anchor] + members + [g for g in (gp_a, gp_b) if g is not None]
+        calendar_matrix = build_calendar_matrix(full_group, races, loop_aptitudes, calendar, mode, min_aptitude)
+        display_members = set(members) | {anchor}
+        for row in calendar_matrix:
+            row["cells"] = {c: v for c, v in row["cells"].items() if c in display_members}
+        # Independent training: calcolo AGGIUNTIVO (vedi stesso commento in
+        # /api/top4), una probabilita' di vittoria per gara per il figlio di
+        # ciascuno dei 3 cicli del rental loop.
+        for cycle in result["cycles"]:
+            cycle["independent_training"] = independent_training_for(cycle["child"], mode, it_threshold, loop_aptitudes)
+        return {
+            "anchor": anchor, "anchor_gp_a": gp_a, "anchor_gp_b": gp_b,
+            "members": members, "cycles": result["cycles"],
+            "gp_known": gp_a is not None and gp_b is not None,
+            "total_loop_affinity": result["total_loop_affinity"],
+            "calendar_matrix": calendar_matrix,
+            # coerenza con /api/top4 e /api/loop (is_meta_parent): qui solo
+            # il dato, le card genealogiche non hanno un badge "META".
+            "meta_parents": [c for c in [anchor, *members] if c in META_PARENTS],
+        }
+
+    if veteran_mode:
+        # Due risultati separati: miglior veterano posseduto e miglior
+        # veterano in prestito (uma.moe); null = nessun veterano utilizzabile.
+        wanted, known = set(payload["veteran_ids"]), set(universe)
+        chosen = [v for v in veterans_store.get_veterans(DATA_DIR) if v["id"] in wanted and v["character"] in known]
+        groups = {}
+        for group, borrowed in (("owned", False), ("borrowed", True)):
+            pool = [v for v in chosen if ((v.get("source") or {}).get("type") == "umamoe") == borrowed]
+            found = best_veteran_anchor_loops(
+                pool, fixed_members, candidate_pool, matrix, name_map, character_ids, id_weights,
+                races, aptitudes, calendar, mode, min_aptitude,
+            )
+            if not found:
+                groups[group] = None
+                continue
+            best = found[0]
+            loop_aptitudes = apply_anchor_spark_plan(
+                best["spark_plan"], aptitudes, {best["anchor"], best["gp_a"], best["gp_b"]} - {None})
+            groups[group] = {
+                **loop_block(best["anchor"], best["gp_a"], best["gp_b"], best, loop_aptitudes),
+                "veteran_id": best["veteran_id"], "spark_plan": best["spark_plan"],
+                "alternatives": [{"veteran_id": r["veteran_id"], "anchor": r["anchor"], "members": r["members"],
+                                  "total_loop_affinity": r["total_loop_affinity"]} for r in found[1:6]],
+            }
+        return jsonify({"veteran_mode": True, **groups, "warning": warning})
+
     alternatives = None
     try:
         if auto_anchor:
@@ -1134,33 +1197,10 @@ def api_rental_loop():
                 for p in pairs
             ]
 
-    known_gps = [g for g in (gp_a, gp_b) if g is not None]
-    full_group = [anchor] + members + known_gps
-    calendar_matrix = build_calendar_matrix(full_group, races, rental_aptitudes, calendar, mode, min_aptitude)
-    display_members = set(members) | {anchor}
-    for row in calendar_matrix:
-        row["cells"] = {c: v for c, v in row["cells"].items() if c in display_members}
-
-    # Independent training: calcolo AGGIUNTIVO (vedi stesso commento in
-    # /api/top4), una probabilita' di vittoria per gara per il figlio di
-    # ciascuno dei 3 cicli del rental loop.
-    for cycle in result["cycles"]:
-        cycle["independent_training"] = independent_training_for(cycle["child"], mode, it_threshold, rental_aptitudes)
-
     return jsonify({
-        "anchor": anchor, "anchor_gp_a": gp_a, "anchor_gp_b": gp_b,
-        "members": members, "cycles": result["cycles"], "gp_known": gp_known,
-        "total_loop_affinity": result["total_loop_affinity"],
-        "calendar_matrix": calendar_matrix, "gp_suggestions": gp_suggestions,
-        "gp_pair_suggestions": gp_pair_suggestions,
+        **loop_block(anchor, gp_a, gp_b, result, rental_aptitudes),
+        "gp_suggestions": gp_suggestions, "gp_pair_suggestions": gp_pair_suggestions,
         "anchor_auto": auto_anchor, "anchor_alternatives": alternatives,
-        # coerenza con /api/top4 e /api/loop (che espongono gia' is_meta_parent
-        # per candidato/membro) -- qui solo il dato, l'anchor e i membri non
-        # hanno una lista piatta da annotare come li' (il rental loop mostra
-        # solo card genealogiche, che oggi non hanno un badge "META" da
-        # nessuna parte, nemmeno per top4/loop: aggiungere quel badge e' una
-        # feature a se', non inclusa qui).
-        "meta_parents": [c for c in [anchor, *members] if c in META_PARENTS],
         "warning": warning,
     })
 
