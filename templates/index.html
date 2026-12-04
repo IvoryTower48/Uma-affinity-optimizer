@@ -114,7 +114,7 @@
           <option value="name" data-i18n="opt_veterans_sort_name">Nome</option>
           <option value="created" data-i18n="opt_veterans_sort_created">Più recenti</option>
           <option value="score" data-i18n="opt_veterans_sort_score">Punteggio</option>
-          <option value="affinity" data-i18n="opt_veterans_sort_affinity">Affinità</option>
+          <option value="affinity" data-i18n="opt_veterans_sort_affinity" selected>Affinità</option>
         </select>
       </div>
 
@@ -141,8 +141,8 @@
            (= nonni dell'ace), con le stelle sommate. -->
       <div class="veteran-filter-add">
         <select id="veteran-filter-category">
-          <option value="pink" data-i18n="veteran_sparks_pink">Rosa</option>
           <option value="blue" data-i18n="veteran_sparks_blue">Blu</option>
+          <option value="pink" data-i18n="veteran_sparks_pink">Rosa</option>
           <option value="green" data-i18n="veteran_sparks_green">Verde</option>
           <option value="white" data-i18n="veteran_filter_cat_white">Bianca (abilità/gara)</option>
         </select>
@@ -156,7 +156,7 @@
         <button type="button" id="veteran-filter-add-button" class="modal-button-secondary" data-i18n="btn_veteran_filter_add">Aggiungi filtro</button>
         <select id="veteran-picker-sort">
           <option value="score" data-i18n="opt_veterans_sort_score">Punteggio</option>
-          <option value="affinity" data-i18n="opt_veterans_sort_affinity">Affinità</option>
+          <option value="affinity" data-i18n="opt_veterans_sort_affinity" selected>Affinità</option>
         </select>
       </div>
       <div id="veteran-filter-list" class="ace-slot-sparks"></div>
@@ -355,7 +355,9 @@
               </div>
               <div id="{{ prefix }}-veteran-conditions" class="ace-veteran-conditions" hidden>
                 <p class="field-intro" data-i18n="{{ prefix }}_conditions_intro"></p>
-                {% for cat, label_text in [("pink", "Rosa"), ("white", "Bianca"), ("blue", "Blu")] %}
+                {# Ordine blue > pink > white (richiesta utente, 2026-12-04). Le white
+                   si aggiungono come chip (piu' di una, tutte richieste). #}
+                {% for cat, label_text in [("blue", "Blu"), ("pink", "Rosa"), ("white", "Bianca")] %}
                 <div class="ace-condition-row" data-cat="{{ cat }}">
                   <span class="ace-condition-label" data-i18n="spark_color_{{ cat }}">{{ label_text }}</span>
                   <div class="ace-condition-controls">
@@ -368,7 +370,13 @@
                     <option value="parent" data-i18n="veteran_filter_scope_parent">Solo genitore</option>
                     <option value="whole" data-i18n="ace_condition_scope_whole">Con nonni</option>
                   </select>
+                  {% if cat == "white" %}
+                  <button type="button" class="ace-condition-add modal-button-secondary" data-i18n="btn_veteran_filter_add">Aggiungi filtro</button>
+                  {% endif %}
                   </div>
+                  {% if cat == "white" %}
+                  <div class="ace-slot-sparks ace-condition-list"></div>
+                  {% endif %}
                 </div>
                 {% endfor %}
               </div>

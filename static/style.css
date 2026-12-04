@@ -511,6 +511,26 @@ select, input[type="number"], input[type="text"], input[type="search"] {
 
 .ace-condition-spark { flex: 1 1 10rem; max-width: 15rem; min-width: min(10rem, 100%); }
 
+/* White aggiunte come chip (2026-12-04), sotto i controlli. */
+.ace-condition-list { grid-column: 2; margin-top: 0; }
+
+/* Stelle minime cliccabili (2026-12-04): piene fino a quella scelta. */
+.star-picker { display: inline-flex; gap: 0.05rem; }
+.star-picker button {
+  background: none;
+  border: none;
+  padding: 0 0.05rem;
+  font-size: 1.15rem;
+  line-height: 1;
+  cursor: pointer;
+  color: transparent;
+  -webkit-text-stroke: 1px var(--gold-fill);
+}
+.star-picker button.filled { color: var(--gold-fill); }
+/* Niente sfondo del button:hover globale (riquadro rosso, 2026-12-04). */
+.star-picker button:hover { background: none; }
+.star-picker button:focus-visible { outline: 2px solid var(--primary-fill); outline-offset: 1px; }
+
 /* Ricerca spark (white: centinaia di voci) che filtra il menu accanto. */
 .spark-search-input { flex: 0 1 11rem; min-width: 7rem; }
 

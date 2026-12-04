@@ -5315,6 +5315,9 @@ function populateVeteranFilterSparks() {
 }
 
 // Con "intero veterano" le stelle si sommano su 3 portatori: fino a 9.
+// Stelle minime come fila di stelle cliccabili (2026-12-04): la prima sempre
+// piena, le altre si riempiono da sinistra fino a quella scelta. Il <select>
+// resta, nascosto, come valore: il resto del codice lo legge come prima.
 function populateStarsSelect(starsSelect, scope) {
   const max = scope === "whole" ? 9 : 3;
   const previous = Number(starsSelect.value) || 1;
@@ -5326,6 +5329,38 @@ function populateStarsSelect(starsSelect, scope) {
     starsSelect.appendChild(opt);
   }
   starsSelect.value = String(Math.min(previous, max));
+  starsSelect.hidden = true;
+  let picker = starsSelect.nextElementSibling;
+  if (!picker || !picker.classList.contains("star-picker")) {
+    picker = document.createElement("span");
+    picker.className = "star-picker";
+    starsSelect.after(picker);
+  }
+  picker.innerHTML = "";
+  for (let n = 1; n <= max; n++) {
+    const star = document.createElement("button");
+    star.type = "button";
+    star.textContent = "★";
+    star.title = `≥ ${n}★`;
+    star.setAttribute("aria-label", `≥ ${n}★`);
+    star.addEventListener("click", () => {
+      starsSelect.value = String(n);
+      syncStarPicker(starsSelect);
+      starsSelect.dispatchEvent(new Event("change"));
+    });
+    picker.appendChild(star);
+  }
+  syncStarPicker(starsSelect);
+}
+
+function syncStarPicker(starsSelect) {
+  const value = Number(starsSelect.value) || 1;
+  const picker = starsSelect.nextElementSibling;
+  if (!picker || !picker.classList.contains("star-picker")) return;
+  [...picker.children].forEach((star, i) => {
+    star.classList.toggle("filled", i < value);
+    star.setAttribute("aria-pressed", i + 1 === value ? "true" : "false");
+  });
 }
 
 function populateVeteranFilterStars() {
@@ -5348,13 +5383,27 @@ function makeVeteranSuggest(prefix, onChange) {
     search: row.querySelector(".ace-condition-search"),
     stars: row.querySelector(".ace-condition-stars"),
     scope: row.querySelector(".ace-condition-scope"),
+    add: row.querySelector(".ace-condition-add"),
+    list: row.querySelector(".ace-condition-list"),
   });
   const fillSpark = c => fillSparkSelect(c.spark, veteranSparkOptions(c.category), t("opt_condition_none"),
     c.search ? c.search.value : "");
+  // White (2026-12-04): piu' di una, aggiunte con "Aggiungi filtro" come chip,
+  // tutte richieste (AND). Blu e pink restano una per riga, valide appena scelte.
+  const white = controls(rows.find(r => r.dataset.cat === "white"));
+  const singles = rows.filter(r => r.dataset.cat !== "white").map(controls);
+  let whiteList = [];  // {key, name, minStars, scope}
+  const renderWhite = () => {
+    white.list.innerHTML = "";
+    whiteList.forEach((f, idx) => white.list.appendChild(buildSparkFilterChip(
+      { ...f, category: "white" }, "ace_condition_scope_whole",
+      () => { whiteList.splice(idx, 1); renderWhite(); onChange(); })));
+  };
   const api = {
     mode: "characters",
     populate() {
       rows.map(controls).forEach(c => { fillSpark(c); populateStarsSelect(c.stars, c.scope.value); });
+      renderWhite();  // anche al cambio lingua (testo dell'ambito)
     },
     setMode(mode) {
       api.mode = mode === "veterans" ? "veterans" : "characters";
@@ -5365,44 +5414,72 @@ function makeVeteranSuggest(prefix, onChange) {
     // null = modalita' Personaggi; lista (anche vuota) = modalita' Veterani
     getIds() {
       if (api.mode !== "veterans") return null;
-      const conditions = rows.map(controls).filter(c => c.spark.value).map(c => ({
-        category: c.category, key: c.spark.value, minStars: Number(c.stars.value) || 1, scope: c.scope.value,
-      }));
+      const conditions = [
+        ...singles.filter(c => c.spark.value).map(c => ({
+          category: c.category, key: c.spark.value, minStars: Number(c.stars.value) || 1, scope: c.scope.value,
+        })),
+        ...whiteList.map(f => ({ category: "white", key: f.key, minStars: f.minStars, scope: f.scope })),
+      ];
       return veteransCache
         .filter(veteranPassesGlobalFilter)
         .filter(v => conditions.every(f => veteranSparkStars(v, f) >= f.minStars))
         .map(v => v.id);
     },
-    // Salva/Carica (2026-11-26): levetta + condizioni (spark, stelle, ambito).
-    // La ricerca testuale non si salva: e' solo un aiuto per trovare la spark.
+    // Salva/Carica (2026-11-26): levetta + condizioni (spark, stelle, ambito)
+    // + white_list. La ricerca testuale e la white non ancora aggiunta non si
+    // salvano. I vecchi salvataggi (conditions.white singola) diventano un chip.
     getSave() {
       const conditions = {};
-      rows.map(controls).forEach(c => {
+      singles.forEach(c => {
         conditions[c.category] = { spark: c.spark.value, stars: Number(c.stars.value) || 1, scope: c.scope.value };
       });
-      return { mode: api.mode, conditions };
+      return { mode: api.mode, conditions,
+        white_list: whiteList.map(({ key, minStars, scope }) => ({ key, minStars, scope })) };
     },
     async restore(saved) {
       if (!saved || typeof saved !== "object") return;
       if (!veteransCache.length) await loadVeterans();  // i menu spark nascono dai veterani
+      const conds = saved.conditions || {};
       rows.map(controls).forEach(c => {
-        const cond = (saved.conditions || {})[c.category] || {};
+        const cond = (c.category === "white" ? {} : conds[c.category]) || {};
         if (c.search) c.search.value = "";
         c.scope.value = cond.scope === "whole" ? "whole" : "parent";
+        c.stars.value = "1";
         fillSpark(c);
         populateStarsSelect(c.stars, c.scope.value);
         if ([...c.spark.options].some(o => o.value === cond.spark)) c.spark.value = cond.spark;
         if ([...c.stars.options].some(o => o.value === String(cond.stars))) c.stars.value = String(cond.stars);
+        syncStarPicker(c.stars);
       });
+      const oldWhite = conds.white && conds.white.spark
+        ? [{ key: conds.white.spark, minStars: conds.white.stars, scope: conds.white.scope }] : [];
+      const names = new Map(veteranSparkOptions("white"));
+      whiteList = (Array.isArray(saved.white_list) ? saved.white_list : oldWhite)
+        .filter(f => f && names.has(f.key))
+        .map(f => {
+          const scope = f.scope === "whole" ? "whole" : "parent";
+          const minStars = Math.min(Math.max(Number(f.minStars) || 1, 1), scope === "whole" ? 9 : 3);
+          return { key: f.key, name: names.get(f.key), minStars, scope };
+        });
+      renderWhite();
       api.setMode(saved.mode);
     },
   };
   switchEl.addEventListener("click", () => api.setMode(api.mode === "veterans" ? "characters" : "veterans"));
-  rows.forEach(row => {
-    const c = controls(row);
+  singles.forEach(c => {
     c.scope.addEventListener("change", () => { populateStarsSelect(c.stars, c.scope.value); onChange(); });
     [c.spark, c.stars].forEach(sel => sel.addEventListener("change", onChange));
-    if (c.search) c.search.addEventListener("input", () => { if (fillSpark(c)) onChange(); });
+  });
+  white.scope.addEventListener("change", () => populateStarsSelect(white.stars, white.scope.value));
+  white.search.addEventListener("input", () => fillSpark(white));
+  white.add.addEventListener("click", () => {
+    const key = white.spark.value;
+    if (!key) return;
+    const f = { key, name: white.spark.selectedOptions[0].textContent,
+      minStars: Number(white.stars.value) || 1, scope: white.scope.value };
+    whiteList = [...whiteList.filter(x => x.key !== key), f];  // stessa spark: vale l'ultima
+    renderWhite();
+    onChange();
   });
   return api;
 }
@@ -5415,25 +5492,29 @@ function populateSuggestConditions() {
   rentalSuggest.populate();
 }
 
+// Chip di un filtro spark (popup veterani e white di rental/piano ace).
+function buildSparkFilterChip(f, wholeKey, onRemove) {
+  const chip = document.createElement("span");
+  chip.className = "ace-slot-spark-chip";
+  chip.dataset.cat = f.category;
+  const scope = t(f.scope === "whole" ? wholeKey : "veteran_filter_scope_parent");
+  chip.textContent = `${f.name} ≥ ${f.minStars}★ · ${scope} `;
+  const removeBtn = document.createElement("button");
+  removeBtn.type = "button";
+  removeBtn.title = t("ace_slot_spark_remove_title");
+  removeBtn.textContent = "×";
+  removeBtn.addEventListener("click", onRemove);
+  chip.appendChild(removeBtn);
+  return chip;
+}
+
 function renderVeteranFilterList() {
   veteranFilterListEl.innerHTML = "";
-  veteranFilters.forEach((f, idx) => {
-    const chip = document.createElement("span");
-    chip.className = "ace-slot-spark-chip";
-    chip.dataset.cat = f.category;
-    const scope = t(f.scope === "whole" ? "veteran_filter_scope_whole" : "veteran_filter_scope_parent");
-    chip.textContent = `${f.name} ≥ ${f.minStars}★ · ${scope} `;
-    const removeBtn = document.createElement("button");
-    removeBtn.type = "button";
-    removeBtn.title = t("ace_slot_spark_remove_title");
-    removeBtn.textContent = "×";
-    removeBtn.addEventListener("click", () => {
+  veteranFilters.forEach((f, idx) => veteranFilterListEl.appendChild(
+    buildSparkFilterChip(f, "veteran_filter_scope_whole", () => {
       veteranFilters.splice(idx, 1);
       renderVeteranImportList();
-    });
-    chip.appendChild(removeBtn);
-    veteranFilterListEl.appendChild(chip);
-  });
+    })));
 }
 
 function buildVeteranPick(v) {
