@@ -345,7 +345,7 @@ const I18N = {
     btn_load: "Carica",
     save_filename_prompt: "Nome del file di salvataggio (lascia vuoto per il nome predefinito):",
     load_error: "Impossibile caricare il file: {message}",
-    placeholder_results: "I risultati compariranno qui.",
+    placeholder_results: "Scegli la modalità e il personaggio, poi premi Esegui: i risultati compariranno qui.",
     heading_timeline: "Timeline delle carriere",
     placeholder_timeline: "Esegui una ricerca per vedere il calendario del gruppo.",
     info_aptitude_title: "Quando una gara è vincibile?",
@@ -679,7 +679,7 @@ const I18N = {
     btn_load: "Load",
     save_filename_prompt: "Save file name (leave empty for the default name):",
     load_error: "Could not load the file: {message}",
-    placeholder_results: "Results will appear here.",
+    placeholder_results: "Pick a mode and a character, then press Run: results will appear here.",
     heading_timeline: "Career timeline",
     placeholder_timeline: "Run a search to see the group's calendar.",
     info_aptitude_title: "When is a race winnable?",
@@ -2219,10 +2219,24 @@ function buildInspirationLegend() {
   // <span> (non <p>): deve poter stare sulla stessa riga del titolo sia
   // dentro un <summary> nativo (contenuto fraseggiato, un blocco lo
   // spezzerebbe su una riga nuova) sia dentro .section-heading-row (flex).
-  const span = document.createElement("span");
-  span.className = "inspiration-legend";
-  span.textContent = t("info_inspiration_text");
-  return span;
+  // Icona "i" con il testo nel popover (prima testo sempre visibile, tagliato
+  // a destra sulle finestre strette): pannello fixed come quello di
+  // ispirazione, quindi posizionato e tenuto nel viewport da
+  // positionInspirationPopover anche dentro contenitori con overflow.
+  const wrap = document.createElement("span");
+  wrap.className = "info-popover info-popover-inline inspiration-legend";
+  const icon = document.createElement("button");
+  icon.type = "button";
+  icon.className = "info-icon";
+  icon.textContent = "i";
+  icon.setAttribute("aria-label", t("info_inspiration_title"));
+  // Dentro un <summary> il click aprirebbe/chiuderebbe la sezione.
+  icon.addEventListener("click", e => e.preventDefault());
+  const panel = document.createElement("span");
+  panel.className = "info-popover-panel info-popover-panel-inspiration";
+  panel.textContent = t("info_inspiration_text");
+  wrap.append(icon, panel);
+  return wrap;
 }
 
 // Il popover di ispirazione e' position:fixed (vedi .info-popover-panel-inspiration
