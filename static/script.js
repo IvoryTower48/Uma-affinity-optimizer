@@ -149,6 +149,8 @@ const I18N = {
     it_mandatory_badge: "obbligatoria",
     label_owned_title: "Personaggi posseduti",
     label_owned_intro: "Vuoto = verranno considerati tutti i personaggi.",
+    owned_summary_none: "nessuno selezionato: tutti i personaggi",
+    owned_summary_count: "selezionati: {count}",
     btn_select_all: "Seleziona tutti",
     btn_select_none: "Deseleziona tutti",
     label_owned_sort: "Ordina per",
@@ -481,6 +483,8 @@ const I18N = {
     it_mandatory_badge: "mandatory",
     label_owned_title: "Owned characters",
     label_owned_intro: "Empty = every character will be considered.",
+    owned_summary_none: "none selected: every character",
+    owned_summary_count: "selected: {count}",
     btn_select_all: "Select all",
     btn_select_none: "Deselect all",
     label_owned_sort: "Sort by",
@@ -941,6 +945,7 @@ const langToggle = makeToggleControl(
     populateMustIncludeSelects();
     buildRentalSparkPanel();
     populateSuggestConditions();
+    updateOwnedSummary();
     rerenderLastRun();
     if (lastUmamoeKeyState) showUmamoeKeyState(...lastUmamoeKeyState);
   },
@@ -1300,6 +1305,7 @@ function populateOwnedOnlySelects() {
 
 // Ogni cambio della selezione dei posseduti: salva e riallinea i menu sopra.
 function ownedSelectionChanged() {
+  updateOwnedSummary();
   savePersistedSettings();
   populateOwnedOnlySelects();
 }
@@ -1463,7 +1469,31 @@ function visibleItems() {
 function renderOwnedList() {
   if (layoutMode === "classic") renderOwnedListClassic();
   else renderOwnedListModern();
+  updateOwnedSummary();
 }
+
+// Riassunto nell'intestazione ripiegabile dei posseduti: conta la selezione
+// intera (anche i nascosti dal filtro Global), cioe' quello che va al calcolo.
+function updateOwnedSummary() {
+  const n = ownedSelection.size;
+  document.getElementById("owned-summary").textContent =
+    n ? t("owned_summary_count", { count: n }) : t("owned_summary_none");
+}
+
+// Apri/chiudi dei posseduti, ricordato tra un avvio e l'altro (aperti di default).
+const OWNED_COLLAPSED_KEY = "uma_tool_owned_collapsed";
+const ownedToggle = document.getElementById("owned-toggle");
+const ownedBody = document.getElementById("owned-body");
+function setOwnedCollapsed(collapsed) {
+  ownedBody.hidden = collapsed;
+  ownedToggle.setAttribute("aria-expanded", String(!collapsed));
+}
+try { setOwnedCollapsed(localStorage.getItem(OWNED_COLLAPSED_KEY) === "1"); } catch (err) { /* default: aperti */ }
+ownedToggle.addEventListener("click", () => {
+  const collapsed = !ownedBody.hidden;
+  setOwnedCollapsed(collapsed);
+  try { localStorage.setItem(OWNED_COLLAPSED_KEY, collapsed ? "1" : "0"); } catch (err) { /* non bloccante */ }
+});
 
 function renderOwnedListClassic() {
   const items = visibleItems();
