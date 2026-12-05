@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """
 Server locale Flask per la UI del Uma Legacy Loop Optimizer.
-Riusa interamente i moduli di calcolo gia' scritti per la CLI (main.py) --
+Riusa i moduli di calcolo --
 nessuna logica di dominio duplicata qui, solo caricamento dati + routing.
 
 Uso:
@@ -159,7 +159,7 @@ def get_matrix(mode, min_aptitude):
 
 def get_universe(global_only):
     """
-    Ritorna (personaggi, avviso_o_None) -- stessa logica della CLI: se
+    Ritorna (personaggi, avviso_o_None) -- se
     global_only e' attivo, filtra PRIMA di tutto il resto (target compreso),
     cosi' un personaggio non ancora uscito su Global non e' ne' interrogabile
     ne' proponibile come compagno/loop.
@@ -221,6 +221,8 @@ def index():
         "index.html", base_names=base_names,
         auto_update_enabled=data_updater.is_auto_update_enabled(DATA_DIR),
         min_aptitude=MIN_APTITUDE,
+        # {id: [nome mostrato, nome base]}: la UI non riformatta i nomi da se'
+        character_names={c: [format_character_name(c), base_character(c)] for c in {*ALL_CHARACTERS, *BASE_NAMES}},
     )
 
 
@@ -277,68 +279,19 @@ def api_meta_parents():
     return jsonify({"characters": data_updater.get_meta_parents(DATA_DIR)})
 
 
-@app.route("/api/gametora_tid_map")
-def api_gametora_tid_map():
-    """
-    dict[tid] = nostro_id_interno, generato da data_updater (Fonte 5) e
-    aggiornato con lo stesso gate a 24 ore del resto. Usato dal frontend per
-    l'import/export della selezione posseduti compatibile col Collection
-    Tracker di Gametora (gametora.com/umamusume/collection-tracker).
-    """
-    return jsonify(data_updater.get_gametora_tid_map(DATA_DIR))
+# File JSON di data/ serviti cosi' come sono (generati da data_updater), col
+# valore di default se non ancora generati: mappe tid Gametora <-> nostro id
+# (import/export posseduti), nomi Gametora delle carte, costumi dei veterani,
+# cataloghi race/white spark.
+DATA_FILES = {"gametora_tid_map": {}, "gametora_tid_fallback_map": {}, "gametora_tid_names": {},
+              "card_costumes": {}, "spark_race": [], "spark_skill": []}
 
 
-@app.route("/api/gametora_tid_fallback_map")
-def api_gametora_tid_fallback_map():
-    """
-    dict[tid] = nostro_id_interno "di ripiego": usato dal frontend SOLO per i
-    tid assenti da /api/gametora_tid_map, per ricondurre una variante non
-    tracciata separatamente (stesse aptitude/carriera del looping) al
-    personaggio tracciato piu' vicino (vedi
-    data_updater.build_gametora_tid_fallback_map per il criterio esatto).
-    """
-    return jsonify(data_updater.get_gametora_tid_fallback_map(DATA_DIR))
-
-
-@app.route("/api/gametora_tid_names")
-def api_gametora_tid_names():
-    """
-    dict[tid] = nome leggibile Gametora, per OGNI carta conosciuta (comprese
-    quelle senza un abbinamento nel nostro dataset). Usato dal frontend solo
-    per mostrare all'utente quali carte di un import sono state ignorate
-    (vedi /api/gametora_tid_map per la mappa usata dall'import vero e proprio).
-    """
-    return jsonify(data_updater.get_gametora_tid_names(DATA_DIR))
-
-
-@app.route("/api/card_costumes")
-def api_card_costumes():
-    """{card_id: {char_id, costume}} (data/card_costumes.json): etichetta del
-    costume vero dei veterani nella UI. Mai usato nei calcoli."""
-    return jsonify(data_updater.get_card_costumes(DATA_DIR))
-
-
-@app.route("/api/spark_race")
-def api_spark_race():
-    """
-    Elenco delle race spark (gara G1 + eventuale statistica), generato da
-    data_updater (Fonte 6) da Gametora factors.json. Ogni voce: {id, name_en,
-    name_ja, race_id}. Ancora senza un consumatore in UI -- infrastruttura
-    per le prossime feature (import/export genitori, aggiunta manuale con
-    spark note, probabilita' di eredita').
-    """
-    return jsonify(data_updater.get_spark_race_list(DATA_DIR))
-
-
-@app.route("/api/spark_skill")
-def api_spark_skill():
-    """
-    Elenco delle white spark (skill), stesso principio di /api/spark_race.
-    Ogni voce: {id, name_en, name_ja} -- gia' risolte al nome della versione
-    BASE/white della skill (mai quello della gold, vedi
-    data_updater.fetch_gametora_factors).
-    """
-    return jsonify(data_updater.get_spark_skill_list(DATA_DIR))
+@app.route("/api/data/<name>")
+def api_data_file(name):
+    if name not in DATA_FILES:
+        abort(404)
+    return jsonify(data_updater.get_data_json(DATA_DIR, f"{name}.json", DATA_FILES[name]))
 
 
 def _veteran_lineage_affinity(veteran):
@@ -399,13 +352,13 @@ def api_veteran_rename(veteran_id):
 
 def _inverted_gametora_tid_map() -> dict:
     """dict[nostro_id] -> tid Gametora -- l'INVERSO di
-    data_updater.get_gametora_tid_map (che va tid -> nostro_id). Un nostro
+    data/gametora_tid_map.json (che va tid -> nostro_id). Un nostro
     id puo' corrispondere a piu' tid (varianti Gametora diverse con la
     stessa data di rilascio non capita, ma in generale l'inversione tiene
     l'ULTIMO trovato) -- accettabile per l'export: basta un tid valido
     qualsiasi per quel personaggio, Gametora lo risolve comunque allo
     stesso personaggio in fase di import."""
-    return {our_id: tid for tid, our_id in data_updater.get_gametora_tid_map(DATA_DIR).items()}
+    return {our_id: tid for tid, our_id in data_updater.get_data_json(DATA_DIR, "gametora_tid_map.json", {}).items()}
 
 
 @app.route("/api/veterans/export_gametora")
@@ -421,7 +374,7 @@ def api_veterans_export_gametora():
     """
     payload, skipped = veterans_gametora.build_gametora_export(
         veterans_store.get_veterans(DATA_DIR), _inverted_gametora_tid_map(),
-        data_updater.get_spark_race_list(DATA_DIR), data_updater.get_spark_skill_list(DATA_DIR),
+        data_updater.get_data_json(DATA_DIR, "spark_race.json", []), data_updater.get_data_json(DATA_DIR, "spark_skill.json", []),
     )
     return jsonify({"payload": payload, "skipped": skipped})
 
@@ -439,14 +392,14 @@ def api_veterans_import_gametora():
     non sappiamo altro del personaggio scartato oltre al tid grezzo).
     """
     payload = request.get_json() or {}
-    tid_map = data_updater.get_gametora_tid_map(DATA_DIR)
-    fallback_map = data_updater.get_gametora_tid_fallback_map(DATA_DIR)
+    tid_map = data_updater.get_data_json(DATA_DIR, "gametora_tid_map.json", {})
+    fallback_map = data_updater.get_data_json(DATA_DIR, "gametora_tid_fallback_map.json", {})
     char_id_by_tid = {**fallback_map, **tid_map}  # tid_map (abbinamento esatto) ha precedenza
 
     try:
         parsed, skipped_count = veterans_gametora.parse_gametora_import(
             payload, char_id_by_tid,
-            data_updater.get_spark_race_list(DATA_DIR), data_updater.get_spark_skill_list(DATA_DIR),
+            data_updater.get_data_json(DATA_DIR, "spark_race.json", []), data_updater.get_data_json(DATA_DIR, "spark_skill.json", []),
         )
     except (KeyError, IndexError, TypeError) as e:
         return jsonify({"error": f"Formato del file non riconosciuto: {e}"}), 400
@@ -469,7 +422,7 @@ def api_race_labels():
 def _spark_catalogs() -> dict:
     """{kind: {spark_id: voce}} per i parser di umadump e uma.moe."""
     return {
-        kind: {s["id"]: s for s in data_updater.get_spark_list(DATA_DIR, f"spark_{name}.json")}
+        kind: {s["id"]: s for s in data_updater.get_data_json(DATA_DIR, f"spark_{name}.json", [])}
         for kind, name in (("white", "skill"), ("race", "race"), ("blue", "blue"), ("pink", "pink"), ("green", "green"))
     }
 
@@ -491,7 +444,7 @@ def api_veterans_import_umamoe():
 def _import_umamoe(trainer_id) -> tuple:
     data = veterans_umamoe.fetch_inheritance(trainer_id, data_updater.get_umamoe_api_key(DATA_DIR))
     parsed = veterans_umamoe.parse_umamoe(
-        data, data_updater.get_card_characters(DATA_DIR), data_updater.get_saddle_races(DATA_DIR),
+        data, data_updater.get_data_json(DATA_DIR, "card_characters.json", {}), data_updater.get_data_json(DATA_DIR, "saddle_races.json", {}),
         _spark_catalogs(),
     )
     return veterans_store.upsert_borrowed_veteran(DATA_DIR, parsed)
@@ -584,7 +537,7 @@ def api_veterans_import_umadump():
     payload = request.get_json(silent=True)
     try:
         parsed, skipped, full = veterans_umadump.parse_umadump(
-            payload, data_updater.get_card_characters(DATA_DIR), data_updater.get_saddle_races(DATA_DIR),
+            payload, data_updater.get_data_json(DATA_DIR, "card_characters.json", {}), data_updater.get_data_json(DATA_DIR, "saddle_races.json", {}),
             _spark_catalogs(),
         )
     except ValueError as e:
@@ -624,20 +577,6 @@ def api_card_portrait(card_id):
     if path is None:
         abort(404)
     return send_file(path)
-
-
-@app.route("/api/base_names")
-def api_base_names():
-    """
-    Elenco dei nomi base disponibili, filtrato per global_only se richiesto
-    (un nome base resta disponibile se almeno una delle sue varianti e' uscita
-    su Global). Usato per aggiornare la picklist del personaggio singolo
-    coerentemente col filtro Global attivo nella UI.
-    """
-    global_only = request.args.get("global_only", "false").lower() in ("1", "true", "yes")
-    universe, _ = get_universe(global_only)
-    names = sorted({base_character(c) for c in universe})
-    return jsonify({"base_names": names})
 
 
 @app.route("/api/characters")

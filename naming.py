@@ -7,7 +7,7 @@ cosi' la self-affinity a 0 scatta automaticamente).
 from config import KNOWN_SUFFIXES
 
 
-def base_character(variant_name: str, suffixes=KNOWN_SUFFIXES) -> str:
+def base_character(variant_name: str) -> str:
     """
     Rimuove iterativamente i suffissi noti dalla fine del nome, finche' non ce ne
     sono piu' da rimuovere. Gestisce anche suffissi concatenati (es. "_og_xmas").
@@ -15,34 +15,14 @@ def base_character(variant_name: str, suffixes=KNOWN_SUFFIXES) -> str:
     nome base).
     """
     name = variant_name
-    changed = True
-    while changed:
-        changed = False
-        for suf in suffixes:
-            if name.endswith(suf) and len(name) > len(suf):
-                name = name[: -len(suf)]
-                changed = True
-                break  # ricomincia il controllo dei suffissi sul nome accorciato
+    while suf := next((s for s in KNOWN_SUFFIXES if name.endswith(s) and len(name) > len(s)), None):
+        name = name[: -len(suf)]
     return name
 
 
-def variant_group(all_variant_names, suffixes=KNOWN_SUFFIXES):
+def resolve_character_input(user_input: str, all_characters):
     """
-    Dato l'elenco di tutti i nomi-variante conosciuti (quelli usati in
-    aptitudes/mandatory_races), restituisce un dict {nome_base: [varianti]} --
-    utile per generare le note informative in output quando un loop include
-    una variante che ne ha altre.
-    """
-    groups = {}
-    for name in all_variant_names:
-        base = base_character(name, suffixes)
-        groups.setdefault(base, []).append(name)
-    return groups
-
-
-def resolve_character_input(user_input: str, all_characters, suffixes=KNOWN_SUFFIXES):
-    """
-    Risolve l'input dell'utente (da riga di comando) al nome-variante esatto usato
+    Risolve l'input dell'utente al nome-variante esatto usato
     nei dataset, con due liberta':
       1) l'utente puo' scrivere solo il nome base, senza suffisso (es. "fuji_kiseki"
          invece di "fuji_kiseki_og") -- SE il nome base identifica una sola variante.
@@ -60,7 +40,7 @@ def resolve_character_input(user_input: str, all_characters, suffixes=KNOWN_SUFF
         return normalized, None
 
     # 2) match per nome base (suffisso omesso dall'utente)
-    matches = sorted(c for c in all_characters if base_character(c, suffixes) == normalized)
+    matches = sorted(c for c in all_characters if base_character(c) == normalized)
     if len(matches) == 1:
         return matches[0], None
     if len(matches) > 1:

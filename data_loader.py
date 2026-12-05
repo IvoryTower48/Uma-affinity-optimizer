@@ -1,11 +1,52 @@
 # -*- coding: utf-8 -*-
 """
 Carica tutti i dataset dal filesystem e li normalizza in strutture Python semplici
-(dict/set), cosi' il resto dello script non dipende da pandas per la logica di calcolo.
+(dict/set). CSV con il modulo csv, xlsx con openpyxl.
 """
+import csv
 import os
 from datetime import date
-import pandas as pd
+
+import openpyxl
+
+
+def read_csv_rows(path):
+    """Righe di un CSV come dict (valori stringa, "" per le celle vuote)."""
+    with open(path, encoding="utf-8-sig", newline="") as f:
+        return [{k: v or "" for k, v in row.items()} for row in csv.DictReader(f)]
+
+
+def write_csv_rows(path, rows):
+    with open(path, "w", encoding="utf-8", newline="") as f:
+        writer = csv.DictWriter(f, list(rows[0]))
+        writer.writeheader()
+        writer.writerows(rows)
+
+
+def read_xlsx_table(path):
+    """(intestazione, righe come tuple) del primo foglio, senza righe vuote."""
+    rows = openpyxl.load_workbook(path, data_only=True).active.iter_rows(values_only=True)
+    header = next(rows)
+    return header, [r for r in rows if any(v is not None for v in r)]
+
+
+def read_xlsx_rows(path):
+    """Righe del primo foglio come dict per nome di colonna (None = vuota)."""
+    header, rows = read_xlsx_table(path)
+    return [dict(zip(header, r)) for r in rows]
+
+
+def write_xlsx_rows(path, rows):
+    wb = openpyxl.Workbook()
+    header = list(rows[0])
+    wb.active.append(header)
+    for row in rows:
+        wb.active.append([None if row.get(h) == "" else row.get(h) for h in header])
+    wb.save(path)
+
+
+def _lower_keys(row):
+    return {str(k).strip().lower(): v for k, v in row.items()}
 
 
 def load_base_affinity_data(data_dir):
@@ -14,14 +55,10 @@ def load_base_affinity_data(data_dir):
       character_ids: dict[str base_jp_name] -> set[int]  (chiavi in giapponese, come da fonte)
       id_weights: dict[int] -> int
     """
-    ids_df = pd.read_csv(os.path.join(data_dir, "character_ids.csv"))
-    weights_df = pd.read_csv(os.path.join(data_dir, "id_weights.csv"))
-
     character_ids = {}
-    for name, group in ids_df.groupby("character"):
-        character_ids[name] = set(group["id"].astype(int).tolist())
-
-    id_weights = dict(zip(weights_df["id"].astype(int), weights_df["weight"].astype(int)))
+    for row in read_csv_rows(os.path.join(data_dir, "character_ids.csv")):
+        character_ids.setdefault(row["character"], set()).add(int(row["id"]))
+    id_weights = {int(r["id"]): int(r["weight"]) for r in read_csv_rows(os.path.join(data_dir, "id_weights.csv"))}
     return character_ids, id_weights
 
 
@@ -30,10 +67,8 @@ def load_aptitudes(data_dir):
     Ritorna dict[character] -> dict con chiavi:
       turf, dirt, sprint, mile, medium, long, front, pace, late, end (voti A-G)
     """
-    df = pd.read_excel(os.path.join(data_dir, "aptitudes.xlsx"))
-    df.columns = [c.strip().lower() for c in df.columns]
     aptitudes = {}
-    for _, row in df.iterrows():
+    for row in map(_lower_keys, read_xlsx_rows(os.path.join(data_dir, "aptitudes.xlsx"))):
         char = row["character"]
         aptitudes[char] = {
             col: str(row[col]).strip().upper()
@@ -46,8 +81,8 @@ def load_aptitudes(data_dir):
 def load_races(data_dir):
     """
     Ritorna dict[race_id] -> dict con chiavi: surface, distance, turn, distance_type,
-    season, occurrences, years, slot, turn_number. Gestisce l'header duplicato
-    'turn' leggendo per posizione di colonna invece che per nome.
+    season, occurrences, years, slot, turn_number. Legge per posizione di
+    colonna, non per nome (l'header ha avuto in passato 'turn' duplicato).
 
     Alcune gare (es. arima_kinen) ricorrono su piu' anni con righe separate in
     races.xlsx (slot/turn_number diversi per anno). Queste vengono tenute TUTTE
@@ -59,25 +94,20 @@ def load_races(data_dir):
     lista tutti gli anni in cui la gara ricorre (solo per visualizzazione, es.
     "arima_kinen (Y2, Y3)").
     """
-    df = pd.read_excel(os.path.join(data_dir, "races.xlsx"), header=None)
-    header_row = df.iloc[0].tolist()
-    df = df.iloc[1:]
-    df.columns = header_row
-
     races = {}
-    for _, row in df.iterrows():
-        race_id = row.iloc[0]
-        slot = str(row.iloc[6]).strip()
+    for row in read_xlsx_table(os.path.join(data_dir, "races.xlsx"))[1]:
+        race_id = row[0]
+        slot = str(row[6]).strip()
         year = int(slot[1]) if slot.startswith("y") else None
-        turn_number = int(row.iloc[7])
+        turn_number = int(row[7])
 
         if race_id not in races:
             races[race_id] = {
-                "surface": str(row.iloc[1]).strip().lower(),
-                "distance": str(row.iloc[2]).strip().lower(),
-                "turn": str(row.iloc[3]).strip().lower(),
-                "distance_type": str(row.iloc[4]).strip().lower(),
-                "season": str(row.iloc[5]).strip().lower(),
+                "surface": str(row[1]).strip().lower(),
+                "distance": str(row[2]).strip().lower(),
+                "turn": str(row[3]).strip().lower(),
+                "distance_type": str(row[4]).strip().lower(),
+                "season": str(row[5]).strip().lower(),
                 "occurrences": [],
             }
         races[race_id]["occurrences"].append({
@@ -107,11 +137,8 @@ def load_mandatory_races(data_dir):
     Derby) -- in un gruppo valutato se ne sceglie UNA sola per personaggio,
     vedi affinity.resolve_achievable.
     """
-    df = pd.read_excel(os.path.join(data_dir, "mandatory_races.xlsx"))
-    df.columns = [c.strip().lower() for c in df.columns]
-
     mandatory = {}
-    for _, row in df.iterrows():
+    for row in map(_lower_keys, read_xlsx_rows(os.path.join(data_dir, "mandatory_races.xlsx"))):
         char = row["character"]
         choice = row.get("choice")
         if isinstance(choice, float) and choice.is_integer():
@@ -119,7 +146,7 @@ def load_mandatory_races(data_dir):
         mandatory.setdefault(char, []).append({
             "race": row["race"],
             "year": int(row["year"]),
-            "choice": None if pd.isna(choice) or str(choice).strip() == "" else str(choice).strip(),
+            "choice": None if choice is None or str(choice).strip() == "" else str(choice).strip(),
         })
     return mandatory
 
@@ -136,19 +163,14 @@ def load_character_info(data_dir):
     path = os.path.join(data_dir, "character_info.csv")
     if not os.path.exists(path):
         return {}, {}
-    df = pd.read_csv(path)
-    df.columns = [c.strip().lower() for c in df.columns]
-
     name_map = {}
     releases = {}
-    for _, row in df.iterrows():
+    for row in map(_lower_keys, read_csv_rows(path)):
         char = row["character"]
-        if "jp_name" in df.columns and not pd.isna(row.get("jp_name")):
-            name_map[char] = str(row["jp_name"]).strip()
+        if row.get("jp_name"):
+            name_map[char] = row["jp_name"].strip()
         global_date = row.get("global_release_date")
-        releases[char] = {
-            "global_release_date": None if pd.isna(global_date) else str(global_date).strip()
-        }
+        releases[char] = {"global_release_date": global_date.strip() if global_date else None}
     return name_map, releases
 
 
@@ -204,7 +226,7 @@ def apply_global_filter(characters, releases, reference_date=None):
     """
     Esclude i personaggi non ancora usciti su Global alla data di riferimento.
     Ritorna (personaggi_filtrati, avviso_o_None) -- il chiamante decide come
-    mostrare l'eventuale avviso (print in CLI, campo JSON nella UI).
+    mostrare l'eventuale avviso.
     """
     if not releases:
         return characters, "character_info.csv assente: filtro Global ignorato."

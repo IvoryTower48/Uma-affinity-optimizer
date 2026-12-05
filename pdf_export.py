@@ -24,7 +24,7 @@ from reportlab.pdfgen import canvas as pdfcanvas
 
 from cycle_analysis import derive_cycle_spark_plan_from_signature_sparks
 from data_loader import load_character_info
-from data_updater import HEADERS, get_card_costumes, get_gametora_char_ids
+from data_updater import HEADERS, get_data_json
 from display_names import format_character_name, format_race_name
 from naming import base_character
 
@@ -90,7 +90,7 @@ def fetch_character_portrait_image(character, data_dir):
     # contiene piu' il link all'immagine nell'HTML (dal 2026-08-12).
     name_map, _ = load_character_info(data_dir)
     jp_name = next((jp for c, jp in name_map.items() if base_character(c) == base), None)
-    char_id = get_gametora_char_ids(data_dir).get(jp_name)
+    char_id = get_data_json(data_dir, "gametora_char_ids.json", {}).get(jp_name)
     if char_id is None:
         return None
 
@@ -115,7 +115,7 @@ CARD_PORTRAIT_URL = "https://gametora.com/images/umamusume/characters/thumb/char
 def fetch_card_portrait_image(card_id, data_dir):
     """Path locale (scaricato o in cache) della miniatura del costume, o
     None se la carta non e' nota o l'immagine non e' raggiungibile."""
-    card = get_card_costumes(data_dir).get(str(card_id))
+    card = get_data_json(data_dir, "card_costumes.json", {}).get(str(card_id))
     if card is None:
         return None
     cache_path = Path(data_dir) / "image_cache" / "cards" / f"{card_id}.png"

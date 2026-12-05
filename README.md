@@ -117,8 +117,6 @@ veterans.py              veteran library (data/veterans.json) and umadump import
 veterans_gametora.py     veteran import/export in Gametora's backup format
 veterans_umadump.py      reads umadump's trained_chara_data.json (pure functions)
 veterans_umamoe.py       reads borrowed parents from uma.moe
-main.py                  CLI (does not expose pink spark planning, rental loop mode,
-                         plan aces, veterans, or meta-parent management, which are UI-only)
 app.py                   local Flask server (UI)
 templates/               HTML page for the UI
 static/                  CSS and JS for the UI
@@ -157,22 +155,6 @@ automatically), `.update_state.json` (auto-update
 timestamp), and `update_backups/` (timestamped backup before every automatic
 write to the datasets above). None of these need to exist for the tool to work.
 
-## Further command examples to use this tool (CLI)
-
-```bash
-# Top-4 characters most compatible with a chosen character, normal career mode
-python main.py --data-dir data --character <character_id>
-
-# Same as above, but ignoring race calendar constraints (MANT parent runs)
-python main.py --data-dir data --character <character_id> --mode mant
-
-# Search for best closed 5-loop
-python main.py --data-dir data --loop
-
-# Same as above, but using only characteres that have already been released in Global
-python main.py --data-dir data --loop --global-only
-```
-
 ## Design notes
 
 - **`career` vs `mant`**: in `career`, a race is 'winnable' and 'shared' between 2 umas
@@ -181,8 +163,8 @@ python main.py --data-dir data --loop --global-only
 - **`best_loop`** works as a research that considers ALL possible sets of 5 unique umas,
   and computes inidividual and overall affninity for each. It's more useful if
   1+ characters are selected, since the program restricts the pool size to avoid
-  unnecessary computations (`--pool-size`, default 20).
-- **`rental_loop`** (UI only): plans around a fixed "anchor" parent that is rented
+  unnecessary computations (pool size 20 by default).
+- **`rental_loop`**: plans around a fixed "anchor" parent that is rented
   every time instead of owned, so only 3 owned characters rotate through the loop
   instead of 5. When the tool picks the anchor among your veterans, it
   uses what each veteran really has (grandparents, pink sparks, won G1s)
@@ -192,18 +174,18 @@ python main.py --data-dir data --loop --global-only
 - The **minimum threshold for each aptitude** (`MIN_APTITUDE` in `config.py`) is the
   default value; it can be adjusted per-category from the UI for the current
   session (not persisted between restarts), without touching the underlying logic.
-- **Independent training** (UI only, Top-4 and rental loop): a per-race win
+- **Independent training** (Top-4 and rental loop): a per-race win
   probability table shown alongside a result, using ALL races as candidates
   (not gated by `MIN_APTITUDE`) and an adjustable recommendation threshold
   (`MIN_INDEPENDENT_TRAINING_PROBABILITY` in `config.py`, default 80%,
   session-only). Purely additive — it never feeds back into the affinity or
   loop-search calculation.
-- **Aptitude override** (UI only, Top-4 target character): lets you preview
+- **Aptitude override** (Top-4 target character): lets you preview
   a temporary aptitude boost for the selected character alone (never worse,
   never past grade "A"), and it DOES affect that search's ranking — unlike
   independent training above, or the min-aptitude threshold, this one is
   scoped to a single character rather than the whole candidate pool.
-- **Owned-character import/export** (UI only): matches Gametora Collection
+- **Owned-character import/export**: matches Gametora Collection
   Tracker card IDs to this tool's characters by (Japanese name, Global
   release date), never by variant suffix — a real case (Oguri Cap) showed
   the suffix recorded here doesn't always match the real Gametora costume.
@@ -212,7 +194,7 @@ python main.py --data-dir data --loop --global-only
   tracked release for that name), since an untracked variant shares the
   same aptitudes/career for looping purposes; anything left over is listed,
   not just counted, since it's almost always such an untracked variant.
-- **Rented-parent signature spark** (UI only, rental loop): since the
+- **Rented-parent signature spark** (rental loop): since the
   anchor is the same character in every cycle, its pink spark (and its
   grandparents', if known) is a constant for the whole rotation instead of
   a per-cycle plan — it counts double for the anchor itself (both the

@@ -159,11 +159,11 @@ if __name__ == "__main__":
         import data_updater
         DATA_DIR = "data"
         key = data_updater.get_umamoe_api_key(DATA_DIR)
-        catalogs = {kind: {s["id"]: s for s in data_updater.get_spark_list(DATA_DIR, f"spark_{name}.json")}
+        catalogs = {kind: {s["id"]: s for s in data_updater.get_data_json(DATA_DIR, f"spark_{name}.json", [])}
                     for kind, name in (("white", "skill"), ("race", "race"), ("blue", "blue"),
                                        ("pink", "pink"), ("green", "green"))}
-        vet = parse_umamoe(fetch_inheritance(sys.argv[1], key), data_updater.get_card_characters(DATA_DIR),
-                           data_updater.get_saddle_races(DATA_DIR), catalogs)
+        vet = parse_umamoe(fetch_inheritance(sys.argv[1], key), data_updater.get_data_json(DATA_DIR, "card_characters.json", {}),
+                           data_updater.get_data_json(DATA_DIR, "saddle_races.json", {}), catalogs)
         for label, m in (("Genitore", vet), ("Nonno 1", vet["parent1"]), ("Nonno 2", vet["parent2"])):
             if not m:
                 print(f"{label}: ignoto")

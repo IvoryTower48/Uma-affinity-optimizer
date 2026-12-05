@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """
 Aggiornamento automatico dei dati da internet, senza input dell'utente, ad
-ogni avvio se abilitato (vedi maybe_run_update, chiamata da app.py/main.py).
+ogni avvio se abilitato (vedi maybe_run_update, chiamata da app.py).
 
 Fonti attive (la numerazione segue la storia del file, le fonti 2/3/4 sono
 state rimosse):
@@ -62,6 +62,7 @@ affidabile.
 """
 import csv
 import functools
+from collections import Counter
 import json
 import re
 import time
@@ -69,10 +70,9 @@ import unicodedata
 from datetime import datetime, timezone
 from pathlib import Path
 
-import pandas as pd
 import requests
 from config import KNOWN_SUFFIXES, META_PARENTS
-from data_loader import load_races
+from data_loader import load_races, read_csv_rows, read_xlsx_rows, write_csv_rows, write_xlsx_rows
 from naming import base_character
 
 SOURCE_KT_URL = (
@@ -269,7 +269,7 @@ def _register_new_suffix(data_dir, suffix: str):
 # 2026-11-20 (vedi resolve_new_characters/check_new_variants sotto) e lo
 # scraping HTML rimosso.
 
-def check_pending_global_releases(character_info: pd.DataFrame, cards: list, fetch_costume_names,
+def check_pending_global_releases(character_info: list, cards: list, fetch_costume_names,
                                    aptitude_by_character: dict) -> dict:
     """
     I dati di un personaggio (aptitude, ecc.) NON cambiano una volta che ha
@@ -323,11 +323,11 @@ def check_pending_global_releases(character_info: pd.DataFrame, cards: list, fet
     """
     result = {"release_dates_updated": []}
 
-    pending = character_info[character_info["global_release_date"] == ""]
-    if pending.empty:
+    pending = [row for row in character_info if row["global_release_date"] == ""]
+    if not pending:
         return result
 
-    jp_name_row_counts = character_info["jp_name"].value_counts()
+    jp_name_row_counts = Counter(row["jp_name"] for row in character_info)
 
     earliest_release_by_jp = {}
     for card in cards:
@@ -343,7 +343,7 @@ def check_pending_global_releases(character_info: pd.DataFrame, cards: list, fet
         if card.get("name_jp") and card.get("release_en"):
             global_cards_by_jp.setdefault(card["name_jp"], []).append(card)
 
-    for _, row in pending.iterrows():
+    for row in pending:
         if jp_name_row_counts.get(row["jp_name"], 0) == 1:
             release = earliest_release_by_jp.get(row["jp_name"])
         else:
@@ -382,11 +382,8 @@ def _cards_by_jp_name(cards: list) -> dict:
     return grouped
 
 
-def _aptitudes_by_character(aptitudes_df: pd.DataFrame) -> dict:
-    return {
-        row["Character"]: tuple(row[col] for col in APTITUDE_COLUMNS)
-        for _, row in aptitudes_df.iterrows()
-    }
+def _aptitudes_by_character(aptitudes: list) -> dict:
+    return {row["Character"]: tuple(row[col] for col in APTITUDE_COLUMNS) for row in aptitudes}
 
 
 def resolve_new_characters(jp_names, cards: list, known_characters: set) -> tuple:
@@ -444,7 +441,7 @@ def fetch_umamoe_costume_names() -> dict | None:
         return None
 
 
-def check_new_variants(character_info: pd.DataFrame, aptitudes_df: pd.DataFrame,
+def check_new_variants(character_info: list, aptitudes: list,
                         cards: list, fetch_costume_names) -> dict:
     """
     Costumi nuovi dei personaggi GIA' usciti su Global (regola utente: un
@@ -465,10 +462,12 @@ def check_new_variants(character_info: pd.DataFrame, aptitudes_df: pd.DataFrame,
     resta centralizzata in run_update).
     """
     result = {"new_variants_found": [], "needs_name": []}
-    aptitude_by_character = _aptitudes_by_character(aptitudes_df)
-    known_characters = set(character_info["character"])
-    released_jp = set(character_info.loc[character_info["global_release_date"] != "", "jp_name"])
-    rows_by_jp = character_info.groupby("jp_name")["character"].apply(list).to_dict()
+    aptitude_by_character = _aptitudes_by_character(aptitudes)
+    known_characters = {row["character"] for row in character_info}
+    released_jp = {row["jp_name"] for row in character_info if row["global_release_date"] != ""}
+    rows_by_jp = {}
+    for row in character_info:
+        rows_by_jp.setdefault(row["jp_name"], []).append(row["character"])
     costume_names = None
 
     for jp_name, jp_cards in _cards_by_jp_name(cards).items():
@@ -508,7 +507,7 @@ def check_new_variants(character_info: pd.DataFrame, aptitudes_df: pd.DataFrame,
     return result
 
 
-def check_aptitude_mismatches(character_info: pd.DataFrame, aptitudes_df: pd.DataFrame,
+def check_aptitude_mismatches(character_info: list, aptitudes: list,
                                cards: list) -> list:
     """
     SOLO segnalazione, mai una correzione automatica (scelta dell'utente,
@@ -519,9 +518,9 @@ def check_aptitude_mismatches(character_info: pd.DataFrame, aptitudes_df: pd.Dat
     mano). Ritorna [{character, ours, gametora: [...]}].
     """
     by_jp = _cards_by_jp_name(cards)
-    aptitude_by_character = _aptitudes_by_character(aptitudes_df)
+    aptitude_by_character = _aptitudes_by_character(aptitudes)
     mismatches = []
-    for _, row in character_info[character_info["global_release_date"] != ""].iterrows():
+    for row in (r for r in character_info if r["global_release_date"] != ""):
         ours = aptitude_by_character.get(row["character"])
         jp_cards = by_jp.get(row["jp_name"])
         if ours is None or not jp_cards:
@@ -654,7 +653,7 @@ def fetch_gametora_character_cards() -> list | None:
     return cards if isinstance(cards, list) else None
 
 
-def build_gametora_tid_map(character_info: pd.DataFrame, cards: list) -> dict:
+def build_gametora_tid_map(character_info: list, cards: list) -> dict:
     """dict[tid] = nostro_id_interno, per ogni carta Gametora che trova un
     abbinamento UNIVOCO in character_info.csv.
 
@@ -673,7 +672,7 @@ def build_gametora_tid_map(character_info: pd.DataFrame, cards: list) -> dict:
     'release_en') sono escluse a monte: non possono comunque comparire in un
     export reale del Collection Tracker."""
     rows_by_key = {}
-    for _, row in character_info.iterrows():
+    for row in character_info:
         rows_by_key.setdefault((row["jp_name"], row["global_release_date"]), []).append(row["character"])
 
     tid_map = {}
@@ -689,7 +688,7 @@ def build_gametora_tid_map(character_info: pd.DataFrame, cards: list) -> dict:
     return tid_map
 
 
-def build_gametora_tid_fallback_map(character_info: pd.DataFrame, cards: list, tid_map: dict) -> dict:
+def build_gametora_tid_fallback_map(character_info: list, cards: list, tid_map: dict) -> dict:
     """dict[tid] = nostro_id_interno, SOLO per carte Gametora che
     build_gametora_tid_map non ha gia' risolto ma il cui personaggio (stesso
     nome giapponese) e' comunque tracciato da questo tool sotto ALMENO una
@@ -703,7 +702,7 @@ def build_gametora_tid_fallback_map(character_info: pd.DataFrame, cards: list, t
     affidabile e la carta resta non risolta (mai un abbinamento indovinato,
     stesso principio di build_gametora_tid_map)."""
     earliest_by_jp = {}
-    for _, row in character_info.iterrows():
+    for row in character_info:
         jp_name, date = row["jp_name"], row["global_release_date"]
         if not date:
             continue
@@ -731,10 +730,6 @@ def build_gametora_char_ids(cards: list) -> dict:
     return {card["name_jp"]: card["char_id"] for card in cards if card.get("name_jp") and card.get("char_id")}
 
 
-def get_gametora_char_ids(data_dir) -> dict:
-    return _read_json(Path(data_dir) / "gametora_char_ids.json", {})
-
-
 def build_card_characters(cards: list, tid_map: dict, fallback_map: dict) -> dict:
     """dict[str(card_id)] -> nostro id, per l'import da umadump (che usa il
     card_id del gioco, non il tid di Gametora): stesso abbinamento delle
@@ -748,10 +743,6 @@ def build_card_characters(cards: list, tid_map: dict, fallback_map: dict) -> dic
     }
 
 
-def get_card_characters(data_dir) -> dict:
-    return _read_json(Path(data_dir) / "card_characters.json", {})
-
-
 def build_card_costumes(cards: list) -> dict:
     """dict[str(card_id)] = {char_id, costume}: per ogni carta il char_id
     Gametora (serve all'URL della miniatura del costume) e il tipo di costume
@@ -763,10 +754,6 @@ def build_card_costumes(cards: list) -> dict:
         for card in cards
         if card.get("card_id") and card.get("char_id")
     }
-
-
-def get_card_costumes(data_dir) -> dict:
-    return _read_json(Path(data_dir) / "card_costumes.json", {})
 
 
 def fetch_umamoe_saddles() -> list | None:
@@ -798,10 +785,6 @@ def build_saddle_races(saddle_races: list, gametora_race_ids: dict) -> dict:
         if race:
             result[str(saddle_id)] = race
     return result
-
-
-def get_saddle_races(data_dir) -> dict:
-    return _read_json(Path(data_dir) / "saddle_races.json", {})
 
 
 def build_gametora_tid_names(cards: list) -> dict:
@@ -911,65 +894,27 @@ def build_extra_spark_lists(factors: dict) -> dict:
     }
 
 
-def get_spark_list(data_dir, filename: str) -> list:
-    return _read_json(Path(data_dir) / filename, [])
+def get_data_json(data_dir, filename: str, default):
+    """Un file JSON di data/ cosi' come salvato dall'ultimo aggiornamento
+    riuscito ('default' se non ancora generato)."""
+    return _read_json(Path(data_dir) / filename, default)
 
 
-def _spark_race_path(data_dir) -> Path:
-    return Path(data_dir) / "spark_race.json"
+def _write_json_if_changed(path: Path, data, sort_keys=True) -> bool:
+    """Scrive 'data' solo se diverso da quanto gia' salvato. encoding utf-8
+    esplicito: testo non-ASCII (es. name_ja), vedi _read_json."""
+    if data == _read_json(path, type(data)()):
+        return False
+    path.write_text(json.dumps(data, ensure_ascii=False, indent=2, sort_keys=sort_keys), encoding="utf-8")
+    return True
 
 
-def _spark_skill_path(data_dir) -> Path:
-    return Path(data_dir) / "spark_skill.json"
+def _load_character_info(path: Path) -> list:
+    return read_csv_rows(path)
 
 
-def get_spark_race_list(data_dir) -> list:
-    """Elenco delle race spark, cosi' come salvato dall'ultimo aggiornamento
-    riuscito (lista vuota se non ancora generato)."""
-    return _read_json(_spark_race_path(data_dir), [])
-
-
-def get_spark_skill_list(data_dir) -> list:
-    """Elenco delle white spark, stesso principio di get_spark_race_list."""
-    return _read_json(_spark_skill_path(data_dir), [])
-
-
-def _gametora_tid_map_path(data_dir) -> Path:
-    return Path(data_dir) / "gametora_tid_map.json"
-
-
-def _gametora_tid_fallback_map_path(data_dir) -> Path:
-    return Path(data_dir) / "gametora_tid_fallback_map.json"
-
-
-def _gametora_tid_names_path(data_dir) -> Path:
-    return Path(data_dir) / "gametora_tid_names.json"
-
-
-def get_gametora_tid_map(data_dir) -> dict:
-    """dict[tid] = nostro_id_interno, cosi' come salvato dall'ultimo
-    aggiornamento riuscito (dict vuoto se non ancora generato)."""
-    return _read_json(_gametora_tid_map_path(data_dir), {})
-
-
-def get_gametora_tid_fallback_map(data_dir) -> dict:
-    """dict[tid] = nostro_id_interno "di ripiego" (vedi
-    build_gametora_tid_fallback_map), dict vuoto se non ancora generato."""
-    return _read_json(_gametora_tid_fallback_map_path(data_dir), {})
-
-
-def get_gametora_tid_names(data_dir) -> dict:
-    """dict[tid] = nome leggibile Gametora, per ogni carta conosciuta (dict
-    vuoto se non ancora generato). Vedi build_gametora_tid_names."""
-    return _read_json(_gametora_tid_names_path(data_dir), {})
-
-
-def _load_character_info(path: Path) -> pd.DataFrame:
-    return pd.read_csv(path, dtype=str).fillna("")
-
-
-def _load_aptitudes(path: Path) -> pd.DataFrame:
-    return pd.read_excel(path, dtype=str)
+def _load_aptitudes(path: Path) -> list:
+    return [{k: "" if v is None else str(v) for k, v in row.items()} for row in read_xlsx_rows(path)]
 
 
 def run_update(data_dir: str) -> dict:
@@ -1013,7 +958,7 @@ def run_update(data_dir: str) -> dict:
     existing_chara = load_character_ids_csv(character_ids_path)
     existing_weights = load_id_weights_csv(id_weights_path)
     character_info = _load_character_info(character_info_path)
-    aptitudes_df = _load_aptitudes(aptitudes_path)
+    aptitudes = _load_aptitudes(aptitudes_path)
 
     new_characters, added_ids = diff_character_ids(existing_chara, incoming_chara)
     new_weights = diff_id_weights(existing_weights, incoming_relation)
@@ -1062,26 +1007,24 @@ def run_update(data_dir: str) -> dict:
     # la conferma falliva, e al giro dopo il personaggio non risultava piu'
     # "nuovo" -- restava bloccato a meta' per sempre (5 casi reali). Cosi'
     # chi non si risolve viene semplicemente ritentato ad ogni avvio.
-    to_resolve = sorted((set(existing_chara) | set(new_characters)) - set(character_info["jp_name"]))
+    to_resolve = sorted((set(existing_chara) | set(new_characters)) - {row["jp_name"] for row in character_info})
     if to_resolve and cards is None:
         report["new_characters_needs_review"] = [
             {"jp_name": jp_name, "reason": "Gametora non raggiungibile, ritentato al prossimo avvio."}
             for jp_name in to_resolve
         ]
     elif to_resolve:
-        added, needs_review = resolve_new_characters(to_resolve, cards, set(character_info["character"]))
+        added, needs_review = resolve_new_characters(to_resolve, cards, {row["character"] for row in character_info})
         report["new_characters_added"] = added
         report["new_characters_needs_review"] = needs_review
         if added:
-            character_info = pd.concat([character_info, pd.DataFrame([
+            character_info += [
                 {"character": a["character"], "jp_name": a["jp_name"], "global_release_date": a["global_release_date"]}
                 for a in added
-            ])], ignore_index=True)
-            character_info.to_csv(character_info_path, index=False)
-            aptitudes_df = pd.concat([aptitudes_df, pd.DataFrame([
-                {"Character": a["character"], **a["aptitudes"]} for a in added
-            ])], ignore_index=True)
-            aptitudes_df.to_excel(aptitudes_path, index=False)
+            ]
+            write_csv_rows(character_info_path, character_info)
+            aptitudes += [{"Character": a["character"], **a["aptitudes"]} for a in added]
+            write_xlsx_rows(aptitudes_path, aptitudes)
 
     # --- Personaggi NON ancora su Global: cerca la data di rilascio in
     # 'cards'. I personaggi GIA' su Global non vengono piu' ricontrollati per
@@ -1096,18 +1039,17 @@ def run_update(data_dir: str) -> dict:
 
         if pending_check["release_dates_updated"]:
             by_character = {r["character"]: r["new_date"] for r in pending_check["release_dates_updated"]}
-            character_info["global_release_date"] = character_info.apply(
-                lambda r: by_character.get(r["character"], r["global_release_date"]), axis=1,
-            )
-            character_info.to_csv(character_info_path, index=False)
+            for row in character_info:
+                row["global_release_date"] = by_character.get(row["character"], row["global_release_date"])
+            write_csv_rows(character_info_path, character_info)
 
     # --- Costumi nuovi + aptitude da verificare: dallo stesso 'cards', ad
     # ogni avvio (un solo fetch, nessun gate a 7 giorni come quando servivano
     # ~60-90 richieste per-personaggio). uma.moe solo se c'e' un costume
     # nuovo da nominare.
     if cards is not None:
-        aptitudes_df = _load_aptitudes(aptitudes_path)
-        variant_check = check_new_variants(character_info, aptitudes_df, cards, fetch_umamoe_costume_names)
+        aptitudes = _load_aptitudes(aptitudes_path)
+        variant_check = check_new_variants(character_info, aptitudes, cards, fetch_umamoe_costume_names)
         report["new_variants_added"] = variant_check["new_variants_found"]
         report["new_variants_needs_name"] = variant_check["needs_name"]
 
@@ -1115,17 +1057,15 @@ def run_update(data_dir: str) -> dict:
             for variant in variant_check["new_variants_found"]:
                 if variant["suffix"] and variant["suffix"] not in KNOWN_SUFFIXES:
                     _register_new_suffix(data_dir, variant["suffix"])
-            character_info = pd.concat([character_info, pd.DataFrame([
+            character_info += [
                 {"character": v["character"], "jp_name": v["jp_name"], "global_release_date": v["release_date"]}
                 for v in variant_check["new_variants_found"]
-            ])], ignore_index=True)
-            aptitudes_df = pd.concat([aptitudes_df, pd.DataFrame([
-                {"Character": v["character"], **v["aptitudes"]} for v in variant_check["new_variants_found"]
-            ])], ignore_index=True)
-            character_info.to_csv(character_info_path, index=False)
-            aptitudes_df.to_excel(aptitudes_path, index=False)
+            ]
+            aptitudes += [{"Character": v["character"], **v["aptitudes"]} for v in variant_check["new_variants_found"]]
+            write_csv_rows(character_info_path, character_info)
+            write_xlsx_rows(aptitudes_path, aptitudes)
 
-        report["aptitude_mismatches"] = check_aptitude_mismatches(character_info, aptitudes_df, cards)
+        report["aptitude_mismatches"] = check_aptitude_mismatches(character_info, aptitudes, cards)
 
     # --- Gare obbligatorie: compilate SOLO per i personaggi che non ne hanno
     # (nuovi, o mai compilati come Rulership); le righe esistenti non si
@@ -1134,20 +1074,19 @@ def run_update(data_dir: str) -> dict:
         objectives = _fetch_gametora_data_file("ura-objectives")
         if isinstance(objectives, list):
             mandatory_path = data_dir / "mandatory_races.xlsx"
-            mandatory_df = pd.read_excel(mandatory_path)
-            if "Choice" not in mandatory_df.columns:
-                mandatory_df["Choice"] = ""
+            mandatory_rows = read_xlsx_rows(mandatory_path)
+            for row in mandatory_rows:
+                row.setdefault("Choice", None)
             objectives_by_char_id = {o.get("char_id"): o.get("objectives") or [] for o in objectives}
             char_id_by_jp = build_gametora_char_ids(cards)
             races = load_races(data_dir)
             gametora_race_ids = _read_json(data_dir / "race_gametora_ids.json", {})
-            existing = {
-                character: [{"race": r.Race, "year": r.Year, "choice": "" if pd.isna(r.Choice) else str(r.Choice)}
-                            for r in rows.itertuples()]
-                for character, rows in mandatory_df.groupby("Character")
-            }
+            existing = {}
+            for r in mandatory_rows:
+                existing.setdefault(r["Character"], []).append(
+                    {"race": r["Race"], "year": r["Year"], "choice": "" if r["Choice"] is None else str(r["Choice"])})
             new_rows = []
-            for _, row in character_info.iterrows():
+            for row in character_info:
                 char_objectives = objectives_by_char_id.get(char_id_by_jp.get(row["jp_name"]))
                 if not char_objectives:
                     continue
@@ -1164,8 +1103,7 @@ def run_update(data_dir: str) -> dict:
                         "only_gametora": sorted(map(list, theirs - ours)),
                     })
             if new_rows:
-                mandatory_df = pd.concat([mandatory_df, pd.DataFrame(new_rows)], ignore_index=True)
-                mandatory_df.to_excel(mandatory_path, index=False)
+                write_xlsx_rows(mandatory_path, mandatory_rows + new_rows)
 
     # --- Fonte 5 (continua): mappe tid Gametora -> nostro ID interno
     # (import/export posseduti compatibile col Collection Tracker), costruite
@@ -1176,38 +1114,13 @@ def run_update(data_dir: str) -> dict:
     if cards is not None:
         character_info = _load_character_info(character_info_path)  # rilegge per includere eventuali variant/date aggiunte sopra
         tid_map = build_gametora_tid_map(character_info, cards)
-        tid_map_path = _gametora_tid_map_path(data_dir)
-        if tid_map != get_gametora_tid_map(data_dir):
-            tid_map_path.write_text(json.dumps(tid_map, ensure_ascii=False, indent=2, sort_keys=True), encoding="utf-8")
-            report["gametora_tid_map_updated"] = True
-
+        report["gametora_tid_map_updated"] = _write_json_if_changed(data_dir / "gametora_tid_map.json", tid_map)
         fallback_map = build_gametora_tid_fallback_map(character_info, cards, tid_map)
-        fallback_map_path = _gametora_tid_fallback_map_path(data_dir)
-        if fallback_map != get_gametora_tid_fallback_map(data_dir):
-            fallback_map_path.write_text(json.dumps(fallback_map, ensure_ascii=False, indent=2, sort_keys=True), encoding="utf-8")
-
-        card_characters = build_card_characters(cards, tid_map, fallback_map)
-        if card_characters != get_card_characters(data_dir):
-            (data_dir / "card_characters.json").write_text(
-                json.dumps(card_characters, ensure_ascii=False, indent=2, sort_keys=True), encoding="utf-8",
-            )
-
-        card_costumes = build_card_costumes(cards)
-        if card_costumes != get_card_costumes(data_dir):
-            (data_dir / "card_costumes.json").write_text(
-                json.dumps(card_costumes, ensure_ascii=False, indent=2, sort_keys=True), encoding="utf-8",
-            )
-
-        char_ids = build_gametora_char_ids(cards)
-        if char_ids != get_gametora_char_ids(data_dir):
-            (data_dir / "gametora_char_ids.json").write_text(
-                json.dumps(char_ids, ensure_ascii=False, indent=2, sort_keys=True), encoding="utf-8",
-            )
-
-        tid_names = build_gametora_tid_names(cards)
-        tid_names_path = _gametora_tid_names_path(data_dir)
-        if tid_names != get_gametora_tid_names(data_dir):
-            tid_names_path.write_text(json.dumps(tid_names, ensure_ascii=False, indent=2, sort_keys=True), encoding="utf-8")
+        _write_json_if_changed(data_dir / "gametora_tid_fallback_map.json", fallback_map)
+        _write_json_if_changed(data_dir / "card_characters.json", build_card_characters(cards, tid_map, fallback_map))
+        _write_json_if_changed(data_dir / "card_costumes.json", build_card_costumes(cards))
+        _write_json_if_changed(data_dir / "gametora_char_ids.json", build_gametora_char_ids(cards))
+        _write_json_if_changed(data_dir / "gametora_tid_names.json", build_gametora_tid_names(cards))
 
     # --- Fonte 6: factors.json -- elenco race spark e white spark, per la
     # pianificazione dell'eredita' (v4). Fetch indipendente da 'cards' sopra
@@ -1217,22 +1130,10 @@ def run_update(data_dir: str) -> dict:
     if not _budget_exceeded(deadline):
         factors = fetch_gametora_factors()
         if factors is not None:
-            spark_race = build_spark_race_list(factors)
-            spark_skill = build_spark_skill_list(factors)
-            if spark_race != get_spark_race_list(data_dir) or spark_skill != get_spark_skill_list(data_dir):
-                # encoding="utf-8" esplicito: name_ja e' testo non-ASCII, il
-                # default di sistema (cp1252 su Windows) non lo rappresenta
-                # (vedi commento su _read_json).
-                _spark_race_path(data_dir).write_text(
-                    json.dumps(spark_race, ensure_ascii=False, indent=2), encoding="utf-8",
-                )
-                _spark_skill_path(data_dir).write_text(
-                    json.dumps(spark_skill, ensure_ascii=False, indent=2), encoding="utf-8",
-                )
-                report["spark_lists_updated"] = True
-            for filename, spark_list in build_extra_spark_lists(factors).items():
-                if spark_list and spark_list != get_spark_list(data_dir, filename):
-                    (data_dir / filename).write_text(json.dumps(spark_list, ensure_ascii=False, indent=2), encoding="utf-8")
+            lists = {"spark_race.json": build_spark_race_list(factors),
+                     "spark_skill.json": build_spark_skill_list(factors), **build_extra_spark_lists(factors)}
+            for filename, spark_list in lists.items():
+                if spark_list and _write_json_if_changed(data_dir / filename, spark_list, sort_keys=False):
                     report["spark_lists_updated"] = True
 
     # --- Fonte 8: selle uma.moe -> nostre G1 (import veterani da umadump)
@@ -1240,10 +1141,8 @@ def run_update(data_dir: str) -> dict:
         saddles = fetch_umamoe_saddles()
         if saddles is not None:
             saddle_races = build_saddle_races(saddles, _read_json(data_dir / "race_gametora_ids.json", {}))
-            if saddle_races and saddle_races != get_saddle_races(data_dir):
-                (data_dir / "saddle_races.json").write_text(
-                    json.dumps(saddle_races, indent=2, sort_keys=True), encoding="utf-8",
-                )
+            if saddle_races:
+                _write_json_if_changed(data_dir / "saddle_races.json", saddle_races)
 
     return report
 
@@ -1267,8 +1166,7 @@ def _read_json(path: Path, default=None):
     encoding='utf-8' esplicito (non il default di sistema, cp1252 su
     Windows): i file scritti da questo modulo possono contenere testo non-
     ASCII (es. name_ja delle spark, Fonte 6) e vanno scritti con lo stesso
-    encoding esplicito -- vedi _spark_race_path/_spark_skill_path in
-    run_update."""
+    encoding esplicito -- vedi _write_json_if_changed."""
     if not path.exists():
         return default
     try:
@@ -1410,16 +1308,16 @@ if __name__ == "__main__":
         card(100201, "イ", "Bee Bee", "B", None),       # personaggio nuovo (solo JP)
         card(100301, "ウ", "Ccc", "B", "2025-06-26"),
     ]
-    info = pd.DataFrame([
+    info = ([
         {"character": "aaa", "jp_name": "ア", "global_release_date": "2025-06-26"},
         {"character": "ccc", "jp_name": "ウ", "global_release_date": "2025-06-26"},
     ])
-    apts = pd.DataFrame([
+    apts = ([
         {"Character": "aaa", **dict(zip(APTITUDE_COLUMNS, apt("B")))},
         {"Character": "ccc", **dict(zip(APTITUDE_COLUMNS, apt("A")))},  # dato nostro sbagliato
     ])
 
-    added, review = resolve_new_characters(["イ", "エ"], cards, set(info["character"]))
+    added, review = resolve_new_characters(["イ", "エ"], cards, {r["character"] for r in info})
     assert [a["character"] for a in added] == ["bee_bee"] and added[0]["global_release_date"] == ""
     assert [r["jp_name"] for r in review] == ["エ"]
 
@@ -1430,7 +1328,7 @@ if __name__ == "__main__":
 
     assert [m["character"] for m in check_aptitude_mismatches(info, apts, cards)] == ["ccc"]
 
-    pending = pd.DataFrame([
+    pending = ([
         {"character": "aaa_og", "jp_name": "ア", "global_release_date": ""},
         {"character": "aaa_summer", "jp_name": "ア", "global_release_date": ""},
         {"character": "aaa_xmas", "jp_name": "ア", "global_release_date": ""},  # nessuna carta Global

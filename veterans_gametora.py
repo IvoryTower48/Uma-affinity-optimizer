@@ -129,7 +129,7 @@ def build_gametora_export(veterans: list, char_tid_by_id: dict, race_list: list,
     Costruisce il payload di backup completo (stesso formato del "Copy
     JSON" di Gametora, Backup > Veterans > Export) per TUTTI i veterani
     passati. char_tid_by_id: dict[nostro_id] -> tid Gametora (l'INVERSO di
-    data_updater.get_gametora_tid_map, che va nell'altro verso -- vedi
+    data/gametora_tid_map.json, che va nell'altro verso -- vedi
     app.py per la costruzione).
 
     Ritorna (payload, skipped_names): skipped_names = i nomi dei veterani

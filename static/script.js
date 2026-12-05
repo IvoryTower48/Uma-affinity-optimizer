@@ -1074,37 +1074,15 @@ if (persistedSettings) {
 
 applyStaticTranslations();
 
-// --- Formattazione nomi per la visualizzazione (gemella di display_names.py) ---
-// Usata SOLO per il testo mostrato; ID grezzi (valori, chiavi) restano invariati.
-// I nomi dei personaggi/gare NON sono tradotti (sono nomi propri/termini di
-// gioco identici in entrambe le lingue nel client Global di Umamusume).
-const KNOWN_SUFFIXES = [
-  "_og", "_xmas", "_cheer", "_island", "_ny", "_wedding",
-  "_valen", "_ballroom", "_anime", "_alt", "_tl", "_summer", "_onsen",
-];
-const SPECIAL_VARIANT_LABELS = { valen: "Valentine" };
-const SPECIAL_CHARACTER_WORD_LABELS = { tm: "T.M.", mr: "Mr.", cb: "CB" };
-
-function baseCharacter(variantName) {
-  let name = variantName;
-  let changed = true;
-  while (changed) {
-    changed = false;
-    for (const suf of KNOWN_SUFFIXES) {
-      if (name.endsWith(suf) && name.length > suf.length) {
-        name = name.slice(0, -suf.length);
-        changed = true;
-        break;
-      }
-    }
-  }
-  return name;
+// --- Nomi dei personaggi: formattati lato server (display_names.py) ---
+// {id: [nome mostrato, nome base]}. Usati SOLO per il testo mostrato e per
+// riconoscere varianti della stessa umamusume; gli ID grezzi restano invariati.
+function characterNameEntry(id) {
+  characterNameEntry.map ||= JSON.parse(document.getElementById("character-names").textContent);
+  return characterNameEntry.map[id];
 }
-
-function capitalizeWord(word) {
-  if (!word) return word;
-  return word[0].toUpperCase() + word.slice(1).toLowerCase();
-}
+function baseCharacter(id) { return characterNameEntry(id)?.[1] ?? id; }
+function formatCharacterName(id) { return characterNameEntry(id)?.[0] ?? id; }
 
 // Le <select> dei blocchi "Pianifica ace" sono strette (colonna fissa a
 // 220px, condivisa fra genitore/nonno: ~100px a testa nella griglia 2
@@ -1135,18 +1113,6 @@ function fitSelectFont(select) {
     size -= 0.5;
   }
   select.style.fontSize = Math.max(size, ACE_SELECT_MIN_FONT_PX) + "px";
-}
-
-function formatCharacterName(characterId) {
-  const base = baseCharacter(characterId);
-  const baseDisplay = base.split("_")
-    .map(w => SPECIAL_CHARACTER_WORD_LABELS[w.toLowerCase()] || capitalizeWord(w))
-    .join(" ");
-  const remainder = characterId.slice(base.length);
-  const tags = remainder.split("_").filter(t => t.length > 0);
-  if (tags.length === 0) return baseDisplay;
-  const tagLabels = tags.map(tag => SPECIAL_VARIANT_LABELS[tag] || capitalizeWord(tag));
-  return baseDisplay + " " + tagLabels.map(l => `(${l})`).join(" ");
 }
 
 // --- Ritratti personaggio (layout moderno, vedi /api/portrait in app.py) ---
@@ -3994,9 +3960,9 @@ let gametoraIdToTid = {};   // inverso di gametoraTidMap, per l'export
 async function loadGametoraTidMap() {
   try {
     const [mapResp, fallbackResp, namesResp] = await Promise.all([
-      fetch("/api/gametora_tid_map"),
-      fetch("/api/gametora_tid_fallback_map"),
-      fetch("/api/gametora_tid_names"),
+      fetch("/api/data/gametora_tid_map"),
+      fetch("/api/data/gametora_tid_fallback_map"),
+      fetch("/api/data/gametora_tid_names"),
     ]);
     gametoraTidMap = await mapResp.json();
     gametoraTidFallbackMap = await fallbackResp.json();
@@ -4290,8 +4256,8 @@ let raceOrder = {};   // race_id -> posizione nel calendario (anno, mese, turno)
 async function loadSparkCatalog() {
   if (sparkCatalogLoaded) return;
   const [race, white] = await Promise.all([
-    fetch("/api/spark_race").then(r => r.json()),
-    fetch("/api/spark_skill").then(r => r.json()),
+    fetch("/api/data/spark_race").then(r => r.json()),
+    fetch("/api/data/spark_skill").then(r => r.json()),
   ]);
   sparkCatalog.race = [...race].sort((a, b) => a.name_en.localeCompare(b.name_en));
   sparkCatalog.white = [...white].sort((a, b) => a.name_en.localeCompare(b.name_en));
@@ -4625,7 +4591,7 @@ function buildCostumeTag(cardId) {
 }
 
 async function loadVeterans() {
-  if (!cardCostumes) cardCostumes = await fetch("/api/card_costumes").then(r => r.json()).catch(() => ({}));
+  if (!cardCostumes) cardCostumes = await fetch("/api/data/card_costumes").then(r => r.json()).catch(() => ({}));
   veteransCache = await fetch("/api/veterans").then(r => r.json());
   renderVeteransList();
   populateSuggestConditions();

@@ -40,3 +40,6 @@ trained_chara_data*.json
 
 # Esplorazioni di design (direzioni tipografiche), non codice dell app
 design/
+
+# Generato da PyInstaller a ogni build (build_exe.bat passa tutte le opzioni)
+*.spec

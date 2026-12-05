@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """
 Formattazione dei nomi (gare e personaggi) per la visualizzazione A SCHERMO.
-Usata SOLO per il testo mostrato all'utente (CLI e UI web) -- tutta la logica
+Usata SOLO per il testo mostrato all'utente (UI web, anche per la UI JS via app.py) -- tutta la logica
 interna (confronti, chiavi di dizionario, matching) continua a usare gli ID
 grezzi (snake_case) come prima, invariati.
 

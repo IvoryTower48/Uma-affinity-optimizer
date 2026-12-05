@@ -241,7 +241,7 @@ def base_affinity(char_a: str, char_b: str, name_map: dict,
     diverse di character_info.csv), poi somma i pesi degli ID in comune.
     Ritorna 0 se sono la stessa umamusume di base (self-affinity, jp_a == jp_b), o
     se manca un mapping per una delle due (la componente di base viene ignorata =
-    0, lo script segnala i mapping mancanti a parte, vedi main.py).
+    0).
     """
     jp_a = name_map.get(char_a)
     jp_b = name_map.get(char_b)
