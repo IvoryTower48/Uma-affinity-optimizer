@@ -64,6 +64,16 @@
   --spark-white-bg: var(--bg-sunken);
   --spark-white-text: var(--text);
 
+  /* Scala degli spazi (gap, padding, margin): tutto converge qui; restano
+     letterali solo i micro-valori sotto 0.25rem (interno di badge e simili). */
+  --space-1: 0.25rem;
+  --space-2: 0.4rem;
+  --space-3: 0.6rem;
+  --space-4: 0.9rem;
+  --space-5: 1.2rem;
+  --space-6: 1.6rem;
+  --space-7: 2rem;
+
   --radius: 10px;
   --radius-sm: 6px;
   --shadow-sm: 0 1px 2px rgba(60, 20, 45, 0.06), 0 1px 1px rgba(60, 20, 45, 0.08);
@@ -176,7 +186,7 @@ select, input[type="number"], input[type="text"], input[type="search"] {
   background: var(--bg-elevated);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
-  padding: 0.45rem 0.6rem;
+  padding: var(--space-2) var(--space-3);
 }
 
 /* =============================================================================
@@ -188,8 +198,8 @@ select, input[type="number"], input[type="text"], input[type="search"] {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
-  padding: 0.9rem 1.5rem;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-6);
   background: var(--bg-elevated);
   border-bottom: 1px solid var(--border);
 }
@@ -197,7 +207,7 @@ select, input[type="number"], input[type="text"], input[type="search"] {
 .topbar-brand {
   display: flex;
   align-items: center;
-  gap: 0.6rem;
+  gap: var(--space-3);
 }
 
 .brand-mark {
@@ -247,12 +257,12 @@ select, input[type="number"], input[type="text"], input[type="search"] {
   border: 1px solid var(--border);
   border-radius: var(--radius);
   box-shadow: var(--shadow-md);
-  padding: 1rem 1.1rem;
+  padding: var(--space-4) var(--space-5);
   z-index: 30;
 }
 
 .settings-title {
-  margin: 0 0 0.7rem;
+  margin: 0 0 var(--space-3);
   font-size: var(--fs-sm);
   font-weight: 700;
   text-transform: uppercase;
@@ -264,8 +274,8 @@ select, input[type="number"], input[type="text"], input[type="search"] {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.8rem;
-  padding: 0.5rem 0;
+  gap: var(--space-4);
+  padding: var(--space-3) 0;
   border-top: 1px solid var(--border);
 }
 
@@ -274,7 +284,7 @@ select, input[type="number"], input[type="text"], input[type="search"] {
 .settings-row-block {
   flex-direction: column;
   align-items: stretch;
-  gap: 0.3rem;
+  gap: var(--space-1);
 }
 
 .settings-label {
@@ -285,7 +295,7 @@ select, input[type="number"], input[type="text"], input[type="search"] {
 .settings-checkbox-label {
   display: flex;
   align-items: flex-start;
-  gap: 0.45rem;
+  gap: var(--space-2);
   font-size: var(--fs-sm);
   cursor: pointer;
 }
@@ -300,27 +310,20 @@ select, input[type="number"], input[type="text"], input[type="search"] {
 }
 
 .field-intro {
-  margin: 0 0 0.6rem;
+  margin: 0 0 var(--space-3);
   font-size: var(--fs-xs);
   color: var(--text-muted);
 }
 
-.field-section-title {
-  margin: 0;
-  font-size: var(--fs-sm);
-  font-weight: 700;
-  color: var(--text);
-}
-
 .rental-columns {
   display: flex;
-  gap: 1rem;
+  gap: var(--space-4);
 }
 
 .rental-column {
   display: flex;
   flex-direction: column;
-  gap: 0.6rem;
+  gap: var(--space-3);
   flex: 1 1 0;
   min-width: 0;
 }
@@ -332,20 +335,20 @@ select, input[type="number"], input[type="text"], input[type="search"] {
 }
 
 #rental-spark-panel:not(:empty) {
-  margin-top: 0.8rem;
-  padding-top: 0.6rem;
+  margin-top: var(--space-4);
+  padding-top: var(--space-3);
   border-top: 1px solid var(--border);
 }
 
 .rental-spark-preview-title {
-  margin: 0.5rem 0 0.2rem;
+  margin: var(--space-3) 0 0.2rem;
   font-size: var(--fs-xs);
   font-weight: 700;
   color: var(--primary-text);
 }
 
 .rental-spark-preview-note {
-  margin: 0.5rem 0 0;
+  margin: var(--space-3) 0 0;
   font-size: var(--fs-xs);
   color: var(--text-muted);
 }
@@ -370,7 +373,7 @@ select, input[type="number"], input[type="text"], input[type="search"] {
 }
 
 .ace-veterans-row {
-  margin-bottom: 0.6rem;
+  margin-bottom: var(--space-3);
 }
 
 /* Tab degli ace: stesso aspetto dei tab di modalita' (mode-tab-active),
@@ -378,15 +381,15 @@ select, input[type="number"], input[type="text"], input[type="search"] {
 .ace-tabs {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.4rem;
-  margin-bottom: 0.6rem;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
 }
 
 .ace-tab-button {
   background: var(--bg-sunken);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
-  padding: 0.45rem 0.6rem;
+  padding: var(--space-2) var(--space-3);
   font-size: var(--fs-sm);
   font-weight: 600;
   color: var(--text-muted);
@@ -407,14 +410,8 @@ select, input[type="number"], input[type="text"], input[type="search"] {
 .ace-suggest-row {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  margin-bottom: 0.6rem;
-}
-
-.ace-suggest-label {
-  font-size: var(--fs-sm);
-  font-weight: 600;
-  color: var(--text-muted);
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
 }
 
 /* Levetta a pillola: le due opzioni sempre visibili, la selezionata
@@ -429,7 +426,7 @@ select, input[type="number"], input[type="text"], input[type="search"] {
 .ace-suggest-switch {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
+  gap: var(--space-2);
   padding: 3px;
   border: 1px solid var(--border);
   border-radius: 999px;
@@ -440,7 +437,7 @@ select, input[type="number"], input[type="text"], input[type="search"] {
 
 .ace-suggest-switch-on,
 .ace-suggest-switch-off {
-  padding: 0.35rem 0.9rem;
+  padding: var(--space-2) var(--space-4);
   border-radius: 999px;
   color: var(--text-muted);
   transition: color 160ms ease, background-color 160ms ease;
@@ -480,7 +477,7 @@ select, input[type="number"], input[type="text"], input[type="search"] {
 }
 
 .ace-veteran-conditions {
-  margin-bottom: 0.6rem;
+  margin-bottom: var(--space-3);
 }
 
 /* Una riga per condizione, larga quanto serve: i controlli vanno a capo
@@ -488,15 +485,15 @@ select, input[type="number"], input[type="text"], input[type="search"] {
 .ace-condition-row {
   display: grid;
   grid-template-columns: 3.2rem minmax(0, 1fr);
-  gap: 0.4rem;
+  gap: var(--space-2);
   align-items: center;
-  margin-bottom: 0.4rem;
+  margin-bottom: var(--space-2);
 }
 
 .ace-condition-controls {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.4rem;
+  gap: var(--space-2);
   align-items: center;
 }
 
@@ -505,7 +502,7 @@ select, input[type="number"], input[type="text"], input[type="search"] {
 
 .ace-condition-label {
   align-self: start;
-  padding-top: 0.35rem;
+  padding-top: var(--space-2);
   font-size: var(--fs-sm);
   font-weight: 600;
 }
@@ -540,8 +537,8 @@ select, input[type="number"], input[type="text"], input[type="search"] {
 .ace-slot-block {
   display: flex;
   flex-direction: column;
-  gap: 0.9rem;
-  padding: 0.9rem;
+  gap: var(--space-4);
+  padding: var(--space-4);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--bg-sunken);
@@ -554,7 +551,7 @@ select, input[type="number"], input[type="text"], input[type="search"] {
 .ace-tree {
   display: flex;
   flex-direction: column;
-  gap: 0.9rem;
+  gap: var(--space-4);
 }
 
 .ace-tree-gp-row,
@@ -562,10 +559,10 @@ select, input[type="number"], input[type="text"], input[type="search"] {
 .ace-tree-child {
   display: flex;
   justify-content: center;
-  gap: 1rem;
+  gap: var(--space-4);
 }
 
-.ace-tree-gp-row { gap: 0.6rem; }
+.ace-tree-gp-row { gap: var(--space-3); }
 
 .ace-tree .genealogy-node { width: 6rem; cursor: default; }
 .ace-tree .genealogy-node[title] { cursor: help; }
@@ -587,7 +584,7 @@ select, input[type="number"], input[type="text"], input[type="search"] {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.35rem;
+  gap: var(--space-2);
   flex: 0 1 15rem;
   min-width: 0;
 }
@@ -640,26 +637,25 @@ select, input[type="number"], input[type="text"], input[type="search"] {
    chip con le stelle sommate e i mini-ritratti di chi le porta. */
 .ace-spark-summary {
   border-top: 1px solid var(--border);
-  padding-top: 0.7rem;
+  padding-top: var(--space-3);
 }
 
 .ace-spark-summary-title {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--space-3);
   font-weight: 700;
   font-size: var(--fs-sm);
-  margin-bottom: 0.4rem;
+  margin-bottom: var(--space-2);
 }
 
-.spark-view-switch { display: flex; gap: 0.25rem; }
 
 /* Probabilita' sulla chip (stile uma.moe): % o numero atteso per le blu. */
 .spark-rate {
   font-size: var(--fs-xs);
   font-weight: 600;
-  padding: 0 0.3rem;
+  padding: 0 var(--space-1);
   border-radius: var(--radius-sm);
   background: var(--bg-sunken);
   color: var(--text);
@@ -668,9 +664,9 @@ select, input[type="number"], input[type="text"], input[type="search"] {
 .ace-spark-row {
   display: grid;
   grid-template-columns: 4.5rem minmax(0, 1fr);
-  gap: 0.5rem;
+  gap: var(--space-3);
   align-items: start;
-  margin-bottom: 0.35rem;
+  margin-bottom: var(--space-2);
 }
 
 .ace-spark-row-label {
@@ -683,10 +679,10 @@ select, input[type="number"], input[type="text"], input[type="search"] {
 .ace-spark-row-items {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.3rem;
+  gap: var(--space-1);
 }
 
-.ace-spark-item { gap: 0.3rem; }
+.ace-spark-item { gap: var(--space-1); }
 
 .ace-spark-item .ace-spark-carrier {
   width: 20px;
@@ -709,7 +705,7 @@ select, input[type="number"], input[type="text"], input[type="search"] {
 }
 
 .veteran-lineage-line {
-  margin: 0.3rem 0 0;
+  margin: var(--space-1) 0 0;
   font-size: var(--fs-sm);
   font-weight: 600;
   color: var(--primary-text);
@@ -720,7 +716,7 @@ select, input[type="number"], input[type="text"], input[type="search"] {
 .ace-slot-sparks {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.25rem;
+  gap: var(--space-1);
   margin-top: 0.2rem;
 }
 
@@ -729,12 +725,12 @@ select, input[type="number"], input[type="text"], input[type="search"] {
 .ace-slot-spark-chip {
   display: inline-flex;
   align-items: center;
-  gap: 0.25rem;
+  gap: var(--space-1);
   background: var(--spark-white-bg);
   color: var(--spark-white-text);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
-  padding: 0.1rem 0.4rem;
+  padding: 0.1rem var(--space-2);
   font-size: var(--fs-xs);
 }
 
@@ -752,33 +748,50 @@ select, input[type="number"], input[type="text"], input[type="search"] {
   padding: 0;
 }
 
-.lang-switch, .theme-switch, .layout-switch {
-  display: flex;
-  gap: 0.25rem;
+/* Controllo segmentato unico (Impostazioni: lingua/tema/aspetto; riepilogo
+   spark: per ispirazione/per run e stelle/portatori): un riquadro con le
+   opzioni affiancate; l'attiva ha la tinta tenue dei tab, una spenta resta
+   nel riquadro col testo sbiadito. Prima erano tre stili diversi in riga. */
+.lang-switch, .theme-switch, .layout-switch, .spark-view-switch {
+  display: inline-flex;
   flex-shrink: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: var(--bg-sunken);
 }
 
 .lang-button, .theme-button, .layout-button, .spark-view-button {
-  background: var(--bg-sunken);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
+  background: none;
+  border: none;
+  border-radius: 0;
   min-height: var(--control-h-sm);
-  padding: 0.3rem 0.65rem;
+  padding: var(--space-1) var(--space-3);
   font-size: var(--fs-xs);
   font-weight: 600;
   color: var(--text-muted);
   cursor: pointer;
 }
 
-.lang-button:hover, .theme-button:hover, .layout-button:hover, .spark-view-button:hover {
+.lang-button + .lang-button, .theme-button + .theme-button,
+.layout-button + .layout-button, .spark-view-button + .spark-view-button {
+  border-left: 1px solid var(--border-strong);
+}
+
+.lang-button:hover, .theme-button:hover, .layout-button:hover, .spark-view-button:hover:not(:disabled) {
+  background: none;
   color: var(--primary-text);
 }
 
 .lang-button-active, .theme-button-active, .layout-button-active, .spark-view-button-active,
 .lang-button-active:hover, .theme-button-active:hover, .layout-button-active:hover, .spark-view-button-active:hover {
-  background: var(--primary-fill);
-  border-color: var(--primary-fill);
-  color: var(--primary-contrast);
+  background: var(--primary-soft-bg);
+  color: var(--primary-text);
+}
+
+.spark-view-button:disabled {
+  background: none;
+  color: var(--text-faint);
 }
 
 /* Tab della modalita' d'uso (top4/loop/rental) -- stesso schema pulsante
@@ -790,14 +803,14 @@ select, input[type="number"], input[type="text"], input[type="search"] {
 .mode-tabs {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.4rem;
+  gap: var(--space-2);
 }
 
 .mode-tab-button {
   background: var(--bg-sunken);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
-  padding: 0.5rem 0.9rem;
+  padding: var(--space-3) var(--space-4);
   font-size: var(--fs-sm);
   font-weight: 600;
   color: var(--text-muted);
@@ -824,10 +837,10 @@ select, input[type="number"], input[type="text"], input[type="search"] {
 .app-layout {
   display: flex;
   align-items: flex-start;
-  gap: 2rem;
+  gap: var(--space-7);
   max-width: 1700px;
   margin: 0 auto;
-  padding: 1.75rem 1.5rem;
+  padding: var(--space-6) var(--space-6);
 }
 
 .left-panel {
@@ -851,8 +864,8 @@ select, input[type="number"], input[type="text"], input[type="search"] {
 .timeline-heading-row {
   display: flex;
   align-items: center;
-  gap: 0.4rem;
-  margin-bottom: 0.7rem;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
 }
 
 #timeline-panel {
@@ -861,7 +874,7 @@ select, input[type="number"], input[type="text"], input[type="search"] {
   background: var(--bg-elevated);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  padding: 0.9rem;
+  padding: var(--space-4);
   box-shadow: var(--shadow-sm);
 }
 
@@ -872,14 +885,14 @@ select, input[type="number"], input[type="text"], input[type="search"] {
 .controls {
   display: flex;
   flex-direction: column;
-  gap: 0.9rem;
-  margin-bottom: 1.2rem;
+  gap: var(--space-4);
+  margin-bottom: var(--space-5);
 }
 
 .controls-row {
   display: flex;
-  gap: 0.9rem;
-  align-items: flex-start;
+  gap: var(--space-4);
+  align-items: stretch;  /* modalita' e soglie alte uguali, niente vuoto sotto */
 }
 
 .controls-row > .control-card {
@@ -892,14 +905,20 @@ select, input[type="number"], input[type="text"], input[type="search"] {
   border: 1px solid var(--border);
   border-radius: var(--radius);
   box-shadow: var(--shadow-sm);
-  padding: 1rem 1.1rem;
+  padding: var(--space-4) var(--space-5);
   display: flex;
   flex-direction: column;
-  gap: 0.7rem;
+  gap: var(--space-3);
 }
 
+/* Titoli di gruppo: un solo stile per titoli delle card (label iniziale o
+   .field-section-title) e sottogruppi (Vincolo di calendario, Ordina per,
+   Suggerisci), che sono allo stesso livello gerarchico. */
 .control-card > label:first-child,
-.control-card > .owned-sort-label {
+.owned-sort-label,
+.field-section-title,
+.group-label {
+  margin: 0;
   font-size: var(--fs-sm);
   font-weight: 600;
   color: var(--text-muted);
@@ -907,7 +926,7 @@ select, input[type="number"], input[type="text"], input[type="search"] {
 
 .run-button-large {
   font-size: var(--fs-lg);
-  padding: 0.8rem 1.2rem;
+  padding: var(--space-4) var(--space-5);
   min-width: 14rem;
 }
 
@@ -930,7 +949,7 @@ select, input[type="number"], input[type="text"], input[type="search"] {
 .owned-toggle:hover {
   display: flex;
   align-items: center;
-  gap: 0.6rem;
+  gap: var(--space-3);
   width: 100%;
   background: none;
   color: var(--text);
@@ -956,7 +975,7 @@ select, input[type="number"], input[type="text"], input[type="search"] {
 .owned-body {
   display: flex;
   flex-direction: column;
-  gap: 0.7rem;
+  gap: var(--space-3);
 }
 
 .owned-body[hidden] { display: none; }
@@ -965,7 +984,7 @@ button {
   background: var(--primary-fill);
   color: var(--primary-contrast);
   border: none;
-  padding: 0.55rem 1.3rem;
+  padding: var(--space-3) var(--space-5);
   border-radius: var(--radius-sm);
   cursor: pointer;
   font-size: var(--fs-base);
@@ -988,13 +1007,13 @@ button:disabled {
   cursor: not-allowed;
 }
 
-.rental-alternatives { margin-top: 1rem; }
-.rental-alternatives button { white-space: nowrap; padding: 0.25rem 0.75rem; }
+.rental-alternatives { margin-top: var(--space-4); }
+.rental-alternatives button { white-space: nowrap; padding: var(--space-1) var(--space-3); }
 
 .checkbox-field label {
   display: flex;
   align-items: center;
-  gap: 0.4rem;
+  gap: var(--space-2);
   font-size: var(--fs-sm);
   white-space: nowrap;
 }
@@ -1008,14 +1027,14 @@ button:disabled {
   overflow-y: auto;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
-  padding: 0.5rem 0.7rem;
+  padding: var(--space-3) var(--space-3);
   background: var(--bg-sunken);
 }
 
 .owned-list label {
   display: flex;
   align-items: center;
-  gap: 0.4rem;
+  gap: var(--space-2);
   font-size: var(--fs-sm);
   margin: 0.15rem 0;
   white-space: nowrap;
@@ -1028,7 +1047,7 @@ button:disabled {
 .must-include-selects, .rental-fixed-selects {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));  /* una riga sola, niente 4+1 */
-  gap: 0.4rem;
+  gap: var(--space-2);
 }
 
 .rental-fixed-selects { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -1047,7 +1066,7 @@ button:disabled {
      singola lettera, non serve stirare le select a riempire la riga --
      restano compatte e la distanza tra loro resta comunque uniforme. */
   justify-content: space-between;
-  gap: 0.4rem;
+  gap: var(--space-2);
 }
 
 .min-aptitude-selects > div {
@@ -1064,12 +1083,12 @@ button:disabled {
 
 .min-aptitude-selects select {
   width: 3.6rem;
-  padding: 0.35rem 0.3rem;
+  padding: var(--space-2) var(--space-1);
   text-align: center;
 }
 
 #aptitude-override-panel {
-  margin-top: 0.6rem;
+  margin-top: var(--space-3);
 }
 
 #aptitude-override-panel:empty {
@@ -1077,14 +1096,14 @@ button:disabled {
 }
 
 .aptitude-override-block {
-  margin-top: 0.4rem;
+  margin-top: var(--space-2);
 }
 
 .character-variant-row {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  margin-top: 0.4rem;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
 }
 
 .character-variant-row label {
@@ -1096,7 +1115,7 @@ button:disabled {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  gap: 0.4rem;
+  gap: var(--space-2);
 }
 
 .aptitude-override-row {
@@ -1111,15 +1130,26 @@ button:disabled {
   color: var(--text-muted);
 }
 
+/* Aptitude gia' A o S (niente da migliorare): un riquadro con la stessa
+   misura delle select accanto (2.3rem = altezza misurata della select con
+   --fs-base), cosi' la riga resta allineata e non sembra un errore. */
 .aptitude-override-static {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: 3.6rem;
-  text-align: center;
+  height: 2.3rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-sunken);
+  color: var(--text-muted);
   font-weight: 700;
 }
 
 .aptitude-override-select {
   width: 3.6rem;
-  padding: 0.35rem 0.3rem;
+  padding: var(--space-2) var(--space-1);
   text-align: center;
 }
 
@@ -1130,11 +1160,11 @@ button:disabled {
   border-collapse: collapse;
   font-size: var(--fs-sm);
   width: auto;
-  margin-top: 0.4rem;
+  margin-top: var(--space-2);
 }
 
 .gp-suggestions-table td {
-  padding: 0.2rem 0.5rem;
+  padding: 0.2rem var(--space-3);
   border-bottom: 1px solid var(--border);
 }
 
@@ -1148,7 +1178,7 @@ button:disabled {
 .gp-suggestions-table .gp-divider {
   /* separa visivamente la prima meta' (1-5) dalla seconda (6-10). */
   border-left: 2px solid var(--border-strong);
-  padding-left: 0.6rem;
+  padding-left: var(--space-3);
 }
 
 .gp-suggestions-table .gp-affinity {
@@ -1159,10 +1189,10 @@ button:disabled {
 
 .gp-suggestions-row {
   display: flex;
-  gap: 1.5rem;
+  gap: var(--space-6);
   flex-wrap: wrap;
   align-items: flex-start;
-  margin-top: 0.6rem;
+  margin-top: var(--space-3);
 }
 
 .affinity-unknown, .genealogy-node-unknown {
@@ -1172,7 +1202,7 @@ button:disabled {
 
 .owned-sort-row {
   display: flex;
-  gap: 0.5rem;
+  gap: var(--space-3);
   align-items: center;
 }
 
@@ -1189,7 +1219,7 @@ button:disabled {
   color: var(--primary-text);
   border: 1px solid var(--border-strong);
   min-height: var(--control-h-sm);
-  padding: 0.3rem 0.85rem;
+  padding: var(--space-1) var(--space-4);
   font-size: var(--fs-sm);
   font-weight: 600;
   white-space: nowrap;
@@ -1215,7 +1245,7 @@ button:disabled {
   background: none;
   color: var(--primary-text);
   min-height: var(--control-h-sm);
-  padding: 0.2rem 0.5rem;
+  padding: 0.2rem var(--space-3);
   font-size: var(--fs-sm);
   flex-shrink: 0;
 }
@@ -1227,7 +1257,7 @@ button:disabled {
 
 .owned-select-buttons {
   display: flex;
-  gap: 0.5rem;
+  gap: var(--space-3);
 }
 
 /* Separatore leggero sopra Esporta/Importa Gametora: segnala che e' un
@@ -1236,23 +1266,36 @@ button:disabled {
 .owned-gametora-buttons,
 .veterans-gametora-buttons {
   margin-top: 0.2rem;
-  padding-top: 0.7rem;
+  padding-top: var(--space-3);
   border-top: 1px dashed var(--border);
 }
 
-/* Azioni rare: gruppo etichettato e allineato a destra, lontano da
-   seleziona/ordina che si usano a ogni ricerca. */
-.owned-gametora-buttons { justify-content: flex-end; }
+/* Azioni rare, due gruppi da 3 (collezione, veterani): etichetta a sinistra
+   e bottoni in tre colonne uguali, allineate tra le due righe (prima erano
+   a destra e sfalsati, con l'ultimo bottone da solo su una riga). */
+.save-load-buttons.owned-gametora-buttons {
+  display: grid;
+  grid-template-columns: 11rem repeat(3, minmax(0, 1fr));
+  align-items: stretch;
+}
+
+.owned-gametora-buttons button { white-space: normal; }
+
+/* Pannello piu' stretto: etichetta sopra, i 3 bottoni sotto su una riga. */
+@media (max-width: 1100px) {
+  .save-load-buttons.owned-gametora-buttons { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .owned-io-label { grid-column: 1 / -1; }
+}
 
 /* Seconda riga (veterani): stesso gruppo, niente secondo separatore. */
 .owned-gametora-buttons.owned-io-row {
-  margin-top: 0.5rem;
+  margin-top: var(--space-3);
   padding-top: 0;
   border-top: none;
 }
 
 .owned-io-label {
-  margin-right: auto;
+  align-self: center;
   font-size: var(--fs-sm);
   color: var(--text-muted);
 }
@@ -1261,7 +1304,7 @@ button:disabled {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: var(--space-3);
 }
 
 .pdf-export-status {
@@ -1281,14 +1324,14 @@ button:disabled {
   display: flex;
   justify-content: flex-end;
   align-items: center;
-  gap: 0.6rem;
-  margin-bottom: 0.5rem;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
 }
 
 #results {
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  padding: 1.1rem 1.2rem;
+  padding: var(--space-5) var(--space-5);
   min-height: 150px;
   background: var(--bg-elevated);
   box-shadow: var(--shadow-sm);
@@ -1305,7 +1348,7 @@ button:disabled {
   color: var(--danger-text);
   background: var(--danger-bg);
   border-radius: var(--radius-sm);
-  padding: 0.6rem 0.8rem;
+  padding: var(--space-3) var(--space-4);
   margin: 0;
   font-size: var(--fs-sm);
 }
@@ -1315,7 +1358,7 @@ button:disabled {
 /* Contenitore dei box .debug-box (bordo tratteggiato, gia' "diverso" di suo):
    qui serve solo a staccarlo da #results, che sta subito sopra. */
 .debug-panel {
-  margin-top: 1.3rem;
+  margin-top: var(--space-5);
 }
 .debug-panel > h3:first-child { margin-top: 0; }
 
@@ -1323,16 +1366,16 @@ button:disabled {
   color: var(--warning-text);
   background: var(--warning-bg);
   border-radius: var(--radius-sm);
-  padding: 0.5rem 0.7rem;
+  padding: var(--space-3) var(--space-3);
   font-size: var(--fs-sm);
-  margin: 0 0 0.8rem;
+  margin: 0 0 var(--space-4);
 }
 
 .gametora-skipped-list {
   columns: 2;
-  column-gap: 1.2rem;
-  margin: 0.4rem 0 0;
-  padding-left: 1.1rem;
+  column-gap: var(--space-5);
+  margin: var(--space-2) 0 0;
+  padding-left: var(--space-5);
 }
 .gametora-skipped-list li {
   break-inside: avoid;
@@ -1341,20 +1384,20 @@ button:disabled {
 h2, h3 {
   color: var(--primary-text);
   font-size: var(--fs-md);
-  margin-top: 1.3rem;
-  margin-bottom: 0.6rem;
+  margin-top: var(--space-5);
+  margin-bottom: var(--space-3);
 }
 #results > h2:first-child, #results > h3:first-child { margin-top: 0; }
 
 table {
   width: 100%;
   border-collapse: collapse;
-  margin-top: 0.5rem;
+  margin-top: var(--space-3);
 }
 
 th, td {
   text-align: left;
-  padding: 0.45rem 0.6rem;
+  padding: var(--space-2) var(--space-3);
   border-bottom: 1px solid var(--border);
   font-size: var(--fs-sm);
 }
@@ -1383,7 +1426,7 @@ th {
   background: var(--gold-fill);
   font-weight: 700;
   font-size: var(--fs-xs);
-  padding: 0.1rem 0.4rem;
+  padding: 0.1rem var(--space-2);
   border-radius: var(--radius-sm);
 }
 
@@ -1394,10 +1437,10 @@ th {
 }
 
 .debug-box {
-  margin-top: 1.2rem;
+  margin-top: var(--space-5);
   border: 1px dashed var(--border-strong);
   border-radius: var(--radius);
-  padding: 0.9rem 1rem;
+  padding: var(--space-4) var(--space-4);
   background: var(--bg-sunken);
 }
 
@@ -1408,9 +1451,9 @@ th {
   font-size: var(--fs-base);
 }
 
-.debug-box h3:first-of-type { margin-top: 0.6rem; }
+.debug-box h3:first-of-type { margin-top: var(--space-3); }
 
-details.collapsible-list { margin-top: 0.9rem; }
+details.collapsible-list { margin-top: var(--space-4); }
 
 details.collapsible-list summary {
   cursor: pointer;
@@ -1426,7 +1469,7 @@ details.collapsible-list summary {
    common" (idem, vedi ispezione DOM 2026-08-12). */
 .independent-training-section > .collapsible-list,
 #debug-panel > .debug-box > .collapsible-list {
-  margin-left: 1.1rem;
+  margin-left: var(--space-5);
 }
 
 /* =============================================================================
@@ -1486,7 +1529,7 @@ details.collapsible-list summary {
   display: grid;
   /* Telefono: quante colonne ci stanno con nomi leggibili (~4 a 375 px). */
   grid-template-columns: repeat(auto-fill, minmax(3.6rem, 1fr));
-  gap: 0.6rem;
+  gap: var(--space-3);
   max-height: 340px;
   overflow-x: hidden;
 }
@@ -1506,8 +1549,8 @@ details.collapsible-list summary {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.3rem;
-  padding: 0.35rem 0.2rem;
+  gap: var(--space-1);
+  padding: var(--space-2) 0.2rem;
   margin: 0;
   min-width: 0; /* senza questo, un nome lungo forza la colonna oltre
                    minmax() e sballa la griglia (nomi sovrapposti,
@@ -1561,18 +1604,18 @@ details.collapsible-list summary {
 .candidate-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.8rem;
-  margin-top: 0.6rem;
+  gap: var(--space-4);
+  margin-top: var(--space-3);
 }
 
 .candidate-card {
   display: flex;
   align-items: center;
-  gap: 0.7rem;
+  gap: var(--space-3);
   background: var(--bg-sunken);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  padding: 0.7rem 1rem;
+  padding: var(--space-3) var(--space-4);
   min-width: 220px;
   flex: 1 1 220px;
 }
@@ -1590,13 +1633,13 @@ details.collapsible-list summary {
   font-size: var(--fs-base);
   display: flex;
   align-items: center;
-  gap: 0.4rem;
+  gap: var(--space-2);
   overflow-wrap: break-word;
 }
 
 .candidate-scores {
   display: flex;
-  gap: 0.7rem;
+  gap: var(--space-3);
   font-size: var(--fs-xs);
   color: var(--text-muted);
   margin-top: 0.15rem;
@@ -1616,8 +1659,8 @@ details.collapsible-list summary {
 .genealogy-row {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
-  gap: 0.6rem;
-  margin-top: 0.6rem;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
 }
 
 .genealogy-card {
@@ -1625,7 +1668,7 @@ details.collapsible-list summary {
   background: var(--bg-sunken);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  padding: 0.9rem 0.6rem;
+  padding: var(--space-4) var(--space-3);
 }
 
 .genealogy-card-title {
@@ -1633,14 +1676,14 @@ details.collapsible-list summary {
   color: var(--primary-text);
   font-size: var(--fs-sm);
   text-align: center;
-  margin-bottom: 0.6rem;
+  margin-bottom: var(--space-3);
 }
 
 .genealogy-tier {
   display: flex;
   justify-content: center;
-  gap: 0.5rem;
-  margin-bottom: 0.5rem;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
 }
 
 .genealogy-tier-label {
@@ -1656,18 +1699,19 @@ details.collapsible-list summary {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.25rem;
+  gap: var(--space-1);
   cursor: help;
   width: 4.4rem;
 }
 
 .genealogy-branch-divider {
   border-left: 1px solid var(--border);
-  padding-left: 0.5rem;
+  padding-left: var(--space-3);
   margin-left: 0.1rem;
 }
 
 .genealogy-tier-gp .genealogy-node { width: 3.6rem; }
+.genealogy-tier-gp { gap: var(--space-2); }  /* 4 nonni in ~170px */
 /* Nonni: 4 nodi in ~170px quando i 5 cicli stanno su una riga, nome piu' piccolo. */
 .genealogy-tier-gp .genealogy-node-name { font-size: var(--fs-2xs); }
 .genealogy-tier-gp .portrait-wrap { width: 32px; height: 32px; font-size: 0.6rem; }
@@ -1691,8 +1735,8 @@ details.collapsible-list summary {
   text-align: center;
   font-size: var(--fs-xs);
   color: var(--text-muted);
-  margin-top: 0.5rem;
-  padding-top: 0.5rem;
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
   border-top: 1px solid var(--border);
 }
 
@@ -1707,7 +1751,7 @@ details.collapsible-list summary {
   display: flex;
   gap: 0.2rem;
   border-bottom: 1px solid var(--border);
-  margin-bottom: 0.6rem;
+  margin-bottom: var(--space-3);
 }
 
 .timeline-tab {
@@ -1715,7 +1759,7 @@ details.collapsible-list summary {
   border: 1px solid var(--border);
   border-bottom: none;
   border-radius: 6px 6px 0 0;
-  padding: 0.35rem 0.9rem;
+  padding: var(--space-2) var(--space-4);
   font-size: var(--fs-sm);
   color: var(--text-muted);
   cursor: pointer;
@@ -1745,7 +1789,7 @@ details.collapsible-list summary {
 
 .timeline-table th, .timeline-table td {
   border: 1px solid var(--border-strong);
-  padding: 0.15rem 0.3rem;
+  padding: 0.15rem var(--space-1);
   text-align: center;
 }
 
@@ -1763,7 +1807,7 @@ details.collapsible-list summary {
   transform: rotate(180deg);
   font-size: 0.7rem;
   max-width: 1.7rem;
-  padding: 0.3rem 0.15rem;
+  padding: var(--space-1) 0.15rem;
 }
 
 .timeline-table td.cell {
@@ -1787,7 +1831,7 @@ details.collapsible-list summary {
 .timeline-legend {
   font-size: var(--fs-xs);
   color: var(--text-muted);
-  margin-top: 0.6rem;
+  margin-top: var(--space-3);
   line-height: 1.6;
 }
 
@@ -1795,7 +1839,7 @@ details.collapsible-list summary {
   display: inline-block;
   width: 0.8rem;
   height: 0.8rem;
-  margin-right: 0.3rem;
+  margin-right: var(--space-1);
   vertical-align: middle;
   border: 1px solid var(--border);
   border-radius: 3px;
@@ -1805,31 +1849,31 @@ details.collapsible-list summary {
    Piano spark (Aptitude Inheritance)
    ========================================================================= */
 
-.spark-panel { margin-top: 1.2rem; }
+.spark-panel { margin-top: var(--space-5); }
 
 .spark-intro {
   font-size: var(--fs-sm);
   color: var(--text-muted);
-  margin: 0.3rem 0 0.8rem;
+  margin: var(--space-1) 0 var(--space-4);
 }
 
 .spark-cycle {
   border-top: 1px solid var(--border);
-  padding: 0.7rem 0;
+  padding: var(--space-3) 0;
 }
 
 .spark-cycle-title {
   font-weight: 700;
   color: var(--primary-text);
   font-size: var(--fs-sm);
-  margin-bottom: 0.4rem;
+  margin-bottom: var(--space-2);
 }
 
 .independent-training-threshold-field {
-  margin-top: 0.6rem;
+  margin-top: var(--space-3);
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--space-3);
   flex-wrap: wrap;
 }
 
@@ -1840,11 +1884,11 @@ details.collapsible-list summary {
 .independent-training-table {
   width: 100%;
   border-collapse: collapse;
-  margin-bottom: 0.8rem;
+  margin-bottom: var(--space-4);
 }
 
 .independent-training-table th, .independent-training-table td {
-  padding: 0.25rem 0.5rem;
+  padding: var(--space-1) var(--space-3);
   text-align: left;
 }
 
@@ -1869,39 +1913,39 @@ details.collapsible-list summary {
 .spark-aptitude-preview {
   font-size: var(--fs-sm);
   color: var(--text-muted);
-  margin-bottom: 0.5rem;
+  margin-bottom: var(--space-3);
   line-height: 1.6;
 }
 
-.spark-aptitude-item { display: inline-block; margin-right: 0.7rem; white-space: nowrap; }
+.spark-aptitude-item { display: inline-block; margin-right: var(--space-3); white-space: nowrap; }
 .spark-aptitude-item strong { color: var(--primary-text); }
 
-.spark-rows { display: flex; flex-wrap: wrap; gap: 0.6rem; }
-.spark-row { display: flex; align-items: center; gap: 0.3rem; }
+.spark-rows { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+.spark-row { display: flex; align-items: center; gap: var(--space-1); }
 .spark-row select { min-width: 110px; }
 .spark-row input { width: 4rem; }
 .spark-star-suffix { color: var(--gold-text); }
 
-.spark-cycle-summary { font-size: var(--fs-xs); color: var(--text-faint); margin-top: 0.3rem; }
+.spark-cycle-summary { font-size: var(--fs-xs); color: var(--text-faint); margin-top: var(--space-1); }
 .spark-summary-warning { color: var(--warning-text); }
 .spark-summary-error { color: var(--danger-text); font-weight: 700; }
 
-.spark-panel > button { margin-top: 0.9rem; }
+.spark-panel > button { margin-top: var(--space-4); }
 
-.spark-mode-a, .spark-mode-b { margin-top: 0.6rem; }
+.spark-mode-a, .spark-mode-b { margin-top: var(--space-3); }
 
 .spark-b-picker {
   display: flex;
   align-items: center;
-  gap: 0.4rem;
+  gap: var(--space-2);
   flex-wrap: wrap;
-  margin-bottom: 0.6rem;
+  margin-bottom: var(--space-3);
 }
 
 .spark-b-character-select { min-width: 200px; }
 .spark-b-category-select { min-width: 110px; }
 .spark-b-star-input { width: 4rem; }
-.spark-b-picker button { margin-left: 0.3rem; }
+.spark-b-picker button { margin-left: var(--space-1); }
 
 .spark-b-assignment-list {
   list-style: none;
@@ -1909,28 +1953,28 @@ details.collapsible-list summary {
   margin: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.3rem;
+  gap: var(--space-1);
 }
 
 .spark-b-assignment-list li {
   background: var(--bg-sunken);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
-  padding: 0.35rem 0.65rem;
+  padding: var(--space-2) var(--space-3);
   font-size: var(--fs-sm);
   display: flex;
   align-items: center;
   justify-content: space-between;
 }
 
-.spark-result { margin-top: 0.9rem; }
+.spark-result { margin-top: var(--space-4); }
 
 .total-loop-affinity { font-size: var(--fs-md); }
 .total-loop-affinity strong { color: var(--primary-text); }
 
 .substitution-box {
-  margin-top: 0.7rem;
-  padding: 0.65rem 0.85rem;
+  margin-top: var(--space-3);
+  padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-sm);
   font-size: var(--fs-base);
 }
@@ -1960,6 +2004,7 @@ details.collapsible-list summary {
   --primary-fill: #2f5d50;
   --primary-fill-hover: #264c42;
   --primary-text: #2f5d50;
+  --primary-soft-bg: #dfeae6;  /* tinta dei tab attivi, verde come il resto */
   --secondary-fill: #2f5d50;
   --secondary-text: #2f5d50;
   --radius: 6px;
@@ -1970,18 +2015,18 @@ details.collapsible-list summary {
 
 [data-layout="classic"] .topbar h1 {
   border-bottom: 2px solid var(--primary-fill);
-  padding-bottom: 0.4rem;
+  padding-bottom: var(--space-2);
 }
 
 [data-layout="classic"] .brand-mark { display: none; }
 
 [data-layout="classic"] .app-layout {
-  gap: 2rem;
+  gap: var(--space-7);
 }
 
 [data-layout="classic"] .right-panel {
   border-left: 1px solid var(--border);
-  padding-left: 1.5rem;
+  padding-left: var(--space-6);
 }
 
 [data-layout="classic"] #timeline-panel {
@@ -1993,7 +2038,7 @@ details.collapsible-list summary {
   flex-direction: row;
   flex-wrap: wrap;
   align-items: flex-end;
-  gap: 1rem;
+  gap: var(--space-4);
 }
 
 /* .controls-row (mode/calendar a sinistra + #min-aptitude-field a destra) non
@@ -2011,12 +2056,13 @@ details.collapsible-list summary {
 }
 
 [data-layout="classic"] .control-card > label:first-child,
-[data-layout="classic"] .control-card > .owned-sort-label {
+[data-layout="classic"] .owned-sort-label,
+[data-layout="classic"] .group-label {
   font-weight: normal;
   color: var(--text);
   font-size: var(--fs-sm);
   display: block;
-  margin-bottom: 0.25rem;
+  margin-bottom: var(--space-1);
 }
 
 /* #owned-field/#character-field/#loop-field/#min-aptitude-field erano gia'
@@ -2082,12 +2128,12 @@ details.collapsible-list summary {
   border: 1px solid var(--border);
   border-radius: var(--radius);
   box-shadow: var(--shadow-md);
-  padding: 1.1rem 1.2rem;
+  padding: var(--space-5) var(--space-5);
   width: min(420px, 92vw);
   max-height: 82vh;
   display: flex;
   flex-direction: column;
-  gap: 0.6rem;
+  gap: var(--space-3);
 }
 
 .modal-title {
@@ -2108,13 +2154,13 @@ details.collapsible-list summary {
   min-height: 120px;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
-  padding: 0.5rem 0.6rem;
+  padding: var(--space-3) var(--space-3);
 }
 
 .modal-actions {
   display: flex;
   justify-content: flex-end;
-  gap: 0.6rem;
+  gap: var(--space-3);
 }
 
 /* Modal Veterani: contenuto piu' ricco (lista + selettore spark + righe per
@@ -2132,15 +2178,15 @@ details.collapsible-list summary {
 
 .veterans-layout {
   display: flex;
-  gap: 0.8rem;
+  gap: var(--space-4);
   flex: 1;
   min-height: 0;
 }
 
 .veterans-list-tools {
   display: flex;
-  gap: 0.5rem;
-  margin-bottom: 0.5rem;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
 }
 
 .veterans-list-tools input {
@@ -2164,7 +2210,7 @@ details.collapsible-list summary {
   overflow-y: auto;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
-  padding: 0.4rem;
+  padding: var(--space-2);
   background: var(--bg-sunken);
   display: flex;
   flex-direction: column;
@@ -2174,8 +2220,8 @@ details.collapsible-list summary {
 .veteran-list-item {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.35rem 0.4rem;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-2);
   border-radius: var(--radius-sm);
   cursor: pointer;
   font-size: var(--fs-sm);
@@ -2233,20 +2279,20 @@ details.collapsible-list summary {
 .veteran-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: var(--space-3);
   align-items: center;
-  margin: 0.4rem 0;
+  margin: var(--space-2) 0;
 }
 
 .veteran-parent-name { margin: 0.2rem 0; font-weight: 600; }
 
-.veteran-affinity { margin-left: 0.3rem; color: var(--primary-text); font-weight: 600; }
+.veteran-affinity { margin-left: var(--space-1); color: var(--primary-text); font-weight: 600; }
 
 .veteran-pick .veteran-affinity { display: block; margin: 0; }
 
 /* Popup veterani (selezione per il planner / consultazione): griglia di
    ritratti come i posseduti, con rango e pink spark al posto del nome. */
-.topbar-actions { display: flex; align-items: center; gap: 0.6rem; }
+.topbar-actions { display: flex; align-items: center; gap: var(--space-3); }
 .topbar-file-buttons { flex-wrap: nowrap; }
 
 /* Telefono: con Salva/Carica in topbar non ci sta tutto su una riga --
@@ -2265,13 +2311,13 @@ details.collapsible-list summary {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.6rem;
+  gap: var(--space-3);
 }
 
 .veteran-filter-add {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.4rem;
+  gap: var(--space-2);
   align-items: center;
 }
 
@@ -2280,10 +2326,10 @@ details.collapsible-list summary {
 .veteran-picker-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
-  gap: 0.4rem;
+  gap: var(--space-2);
   overflow-y: auto;
   min-height: 120px;
-  padding: 0.4rem;
+  padding: var(--space-2);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   background: var(--bg-sunken);
@@ -2294,7 +2340,7 @@ details.collapsible-list summary {
   flex-direction: column;
   align-items: center;
   gap: 0.2rem;
-  padding: 0.4rem 0.2rem;
+  padding: var(--space-2) 0.2rem;
   background: none;
   color: var(--text);
   border: 2px solid transparent;
@@ -2330,24 +2376,24 @@ details.collapsible-list summary {
   overflow-wrap: anywhere;
 }
 
-.veteran-picker-grid > .placeholder { grid-column: 1 / -1; margin: 0.4rem; }
+.veteran-picker-grid > .placeholder { grid-column: 1 / -1; margin: var(--space-2); }
 
 .veterans-list {
   max-height: 220px;
   overflow-y: auto;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
-  padding: 0.4rem 0.6rem;
+  padding: var(--space-2) var(--space-3);
   background: var(--bg-sunken);
   display: flex;
   flex-direction: column;
-  gap: 0.3rem;
+  gap: var(--space-1);
 }
 
 .veteran-row-block {
   border-bottom: 1px dashed var(--border);
-  padding-bottom: 0.4rem;
-  margin-bottom: 0.4rem;
+  padding-bottom: var(--space-2);
+  margin-bottom: var(--space-2);
 }
 
 .veteran-row-block:last-child {
@@ -2359,19 +2405,19 @@ details.collapsible-list summary {
 .veteran-row {
   display: flex;
   align-items: center;
-  gap: 0.6rem;
+  gap: var(--space-3);
   font-size: var(--fs-sm);
 }
 
 .veteran-parents-title {
-  margin: 0.3rem 0 0.2rem;
+  margin: var(--space-1) 0 0.2rem;
   font-size: var(--fs-xs);
   color: var(--text-faint);
 }
 
 .veteran-parents-row {
   display: flex;
-  gap: 0.6rem;
+  gap: var(--space-3);
 }
 
 .veteran-parent-editor {
@@ -2399,7 +2445,7 @@ details.collapsible-list summary {
   min-width: 0;
   background: transparent;
   border: 1px solid transparent;
-  padding: 0.1rem 0.3rem;
+  padding: 0.1rem var(--space-1);
 }
 
 .veteran-row-name-input:hover,
@@ -2416,7 +2462,7 @@ details.collapsible-list summary {
 /* Statico a fine pagina: da fixed copriva timeline e risultati. */
 .credits-footer {
   text-align: right;
-  padding: 0 1.5rem 1rem;
+  padding: 0 var(--space-6) var(--space-4);
   font-size: var(--fs-xs);
   color: var(--text-faint);
 }
@@ -2464,7 +2510,7 @@ details.collapsible-list summary {
   border: 1px solid var(--border);
   border-radius: var(--radius);
   box-shadow: var(--shadow-md);
-  padding: 0.6rem 0.7rem;
+  padding: var(--space-3) var(--space-3);
   font-size: var(--fs-xs);
   color: var(--text-muted);
   z-index: 20;
@@ -2507,11 +2553,11 @@ details.collapsible-list summary {
   overflow-wrap: normal;
   word-break: normal;
   white-space: nowrap;
-  padding: 0.05rem 0.4rem;
+  padding: 0.05rem var(--space-2);
 }
 
 .info-popover-panel p {
-  margin: 0 0 0.4rem;
+  margin: 0 0 var(--space-2);
 }
 
 /* Domanda del popover come titoletto interno invece che tooltip nativo
@@ -2520,7 +2566,7 @@ details.collapsible-list summary {
    leggermente maggiore (info-popover-panel-wide) per compensare la riga in
    piu' e ridurre quante righe occupa il testo sottostante. */
 .info-popover-title {
-  margin: 0 0 0.4rem;
+  margin: 0 0 var(--space-2);
   font-weight: 700;
   color: var(--primary-text);
   font-size: var(--fs-sm);
@@ -2542,7 +2588,7 @@ details.collapsible-list summary {
 
 .info-inspiration-table th, .info-inspiration-table td {
   text-align: right;
-  padding: 0.1rem 0.3rem;
+  padding: 0.1rem var(--space-1);
 }
 
 .info-inspiration-table th:first-child, .info-inspiration-table td:first-child {
@@ -2571,7 +2617,7 @@ details.collapsible-list summary {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 0.6rem;
+  gap: var(--space-3);
   flex-wrap: wrap;
 }
 
@@ -2591,7 +2637,7 @@ details.collapsible-list summary {
 }
 
 .info-aptitude-note {
-  margin: 0.4rem 0 0 !important;
+  margin: var(--space-2) 0 0 !important;
   color: var(--text-faint);
   font-style: italic;
 }
@@ -2605,7 +2651,7 @@ details.collapsible-list summary {
   transform: translateX(-50%);
   z-index: 1000;
   max-width: min(32rem, calc(100vw - 2rem));
-  padding: 0.6rem 0.9rem;
+  padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-sm);
   background: var(--warning-bg);
   color: var(--warning-text);
@@ -2646,15 +2692,17 @@ button, .mode-tab-button, .lang-button, .theme-button, .layout-button,
 @media (max-width: 600px) {
   .controls-row { flex-direction: column; align-items: stretch; }
   .run-row { flex-direction: column; }
-  /* Etichette lunghe di import/export: a capo invece di uscire dalla card. */
+  /* Etichette lunghe di import/export: a capo invece di uscire dalla card;
+     i gruppi di import/export in colonna, etichetta sopra. */
   .save-load-buttons button { white-space: normal; }
+  .save-load-buttons.owned-gametora-buttons { grid-template-columns: minmax(0, 1fr); }
   .min-aptitude-selects { flex-wrap: wrap; }
 }
 
 /* Chiave API uma.moe nelle Impostazioni e dialogo del codice allenatore. */
 .umamoe-key-row {
   display: flex;
-  gap: 0.4rem;
+  gap: var(--space-2);
 }
 
 .umamoe-key-row input { flex: 1; min-width: 0; }
@@ -2678,7 +2726,7 @@ button, .mode-tab-button, .lang-button, .theme-button, .layout-button,
 .veterans-gametora-buttons {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: var(--space-3);
 }
 
 .veteran-delete-selected { margin-left: auto; }
@@ -2687,8 +2735,8 @@ button, .mode-tab-button, .lang-button, .theme-button, .layout-button,
 .veteran-stats {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.4rem 1.6rem;
-  margin: 0.35rem 0 0.2rem 0.3rem;
+  gap: var(--space-2) var(--space-6);
+  margin: var(--space-2) 0 0.2rem var(--space-1);
 }
 
 .veteran-stat {
@@ -2713,5 +2761,5 @@ button, .mode-tab-button, .lang-button, .theme-button, .layout-button,
 
 .veteran-stat-value.is-affinity { color: var(--primary-text); }
 
-.veteran-info-lines { margin: 0.3rem 0; }
+.veteran-info-lines { margin: var(--space-1) 0; }
 .veteran-info-lines .veteran-info-line { margin: 0.1rem 0; }
