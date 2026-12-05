@@ -5,6 +5,7 @@ Tutti i valori qui sono regole di gioco fisse o scelte di design confermate in c
 non dati per-personaggio (quelli vivono nei file in data/).
 """
 import json
+import math
 import os
 import sys
 
@@ -71,10 +72,10 @@ GRADE_RANK = {g: i for i, g in enumerate(GRADE_ORDER)}
 # Chiavi = valori possibili delle colonne 'surface' e 'distance' di races.xlsx.
 MIN_APTITUDE = {
     "turf": "B",
-    "dirt": "C",
-    "sprint": "B",
+    "dirt": "D",
+    "sprint": "D",
     "mile": "B",
-    "medium": "C",
+    "medium": "B",
     "long": "C",
 }
 
@@ -104,23 +105,31 @@ LOOP_SIZE = 5
 ANCHOR_LOOP_SIZE = 3
 
 
-MIN_INDEPENDENT_TRAINING_PROBABILITY = 80
+MIN_INDEPENDENT_TRAINING_PROBABILITY = 70
+INDEPENDENT_TRAINING_STEP = 5
+INDEPENDENT_TRAINING_RANGE = (10, 110)
+
+
+def normalize_independent_training_threshold(value: float) -> int:
+    """Multiplo di 5 piu' vicino, poi limitato a [10, 110]."""
+    lo, hi = INDEPENDENT_TRAINING_RANGE
+    step = INDEPENDENT_TRAINING_STEP
+    return max(lo, min(hi, math.floor(value / step + 0.5) * step))  # come Math.round in JS
 
 
 def validate_independent_training_threshold(value) -> int:
     """
-    Soglia (percentuale, 1-100) sotto la quale una gara flessibile
+    Soglia (percentuale, 10-110 a passi di 5) sotto la quale una gara flessibile
     dell'independent training non viene consigliata nella rotazione. Stesso
     pattern di validate_min_aptitude: valore di default se non fornito,
-    ValueError se fuori range o non numerico.
+    ValueError se non numerico; un numero fuori passo o fuori range viene
+    arrotondato/limitato come nel client.
     """
     if value is None:
         return MIN_INDEPENDENT_TRAINING_PROBABILITY
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise ValueError(f"Soglia independent training non valida: {value}")
-    if not (1 <= value <= 100):
-        raise ValueError(f"Soglia independent training fuori range [1,100]: {value}")
-    return int(value)
+    return normalize_independent_training_threshold(value)
 
 
 def validate_aptitude_override(base_aptitudes: dict, override: dict) -> dict:

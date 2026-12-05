@@ -34,7 +34,7 @@ conteggio della serie di turni consecutivi. Le obbligatorie restano SEMPRE
 nella serie (il gioco le forza), qualunque sia la loro probabilita'. Le
 flessibili vengono scartate dalla rotazione consigliata se la probabilita'
 (gia' scontata della fatica accumulata finora) e' sotto la soglia
-regolabile (config.MIN_INDEPENDENT_TRAINING_PROBABILITY di default, 1-100)
+regolabile (config.MIN_INDEPENDENT_TRAINING_PROBABILITY di default, 10-110 a passi di 5)
 -- scartarle azzera la serie per le gare successive, esattamente come un
 turno di allenamento vero. Le gare scartate restano visibili in tabella con
 la loro probabilita' reale, solo marcate "non consigliata".

@@ -177,7 +177,7 @@ write to the datasets above). None of these need to exist for the tool to work.
 - **Independent training** (Top-4 and rental loop): a per-race win
   probability table shown alongside a result, using ALL races as candidates
   (not gated by `MIN_APTITUDE`) and an adjustable recommendation threshold
-  (`MIN_INDEPENDENT_TRAINING_PROBABILITY` in `config.py`, default 80%,
+  (`MIN_INDEPENDENT_TRAINING_PROBABILITY` in `config.py`, default 70%, 10–110% in steps of 5,
   session-only). Purely additive — it never feeds back into the affinity or
   loop-search calculation.
 - **Aptitude override** (Top-4 target character): lets you preview

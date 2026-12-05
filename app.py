@@ -35,8 +35,8 @@ from data_loader import (
     apply_global_filter,
 )
 from loop_search import (
-    build_score_matrix, top_n_by_field, best_loop, shortlist_candidates,
-    best_loop_with_fixed, shortlist_candidates_for_fixed, recompute_character_row,
+    build_score_matrix, top_n_by_field, best_loop,
+    best_loop_with_fixed, recompute_character_row,
 )
 from cycle_analysis import (
     one_hop_exploration, first_cycle_shared_races, all_cycles_shared_races,
@@ -845,9 +845,11 @@ def api_pink_spark():
 def api_loop():
     payload = request.get_json()
     must_include_input = [x for x in payload.get("must_include", []) if x]
-    pool_size = int(payload.get("pool_size", 20))
     try:
         mode, global_only, owned, min_aptitude, matrix, universe, warning = request_filters(payload)
+        it_threshold = validate_independent_training_threshold(
+            payload.get("independent_training_threshold"),
+        )
     except ValueError as e:
         return jsonify({"error": str(e)}), 400
     # per il loop, l'INTERO gruppo deve venire dai posseduti (altrimenti il
@@ -880,12 +882,12 @@ def api_loop():
             fixed_members.append(resolved)
 
     try:
+        # ricerca esatta su TUTTI i posseduti, niente shortlist: con o senza
+        # personaggi fissi, se il gruppo migliore li contiene esce lo stesso
         if fixed_members:
-            pool = shortlist_candidates_for_fixed(fixed_members, universe, matrix, pool_size=pool_size)
-            group, score = best_loop_with_fixed(fixed_members, pool, matrix)
+            group, score = best_loop_with_fixed(fixed_members, universe, matrix)
         else:
-            pool = shortlist_candidates(universe, matrix, pool_size=pool_size)
-            group, score = best_loop(pool, matrix)
+            group, score = best_loop(universe, matrix)
     except ValueError as e:
         return jsonify({"error": str(e)}), 400
 
@@ -897,9 +899,28 @@ def api_loop():
 
     members = [{"character": c, "is_meta_parent": c in META_PARENTS} for c in group]
     calendar_matrix = build_calendar_matrix(list(group), races, aptitudes, calendar, mode, min_aptitude)
+
+    # Esplorazione a un salto sui 5 del loop, come in Top-4: mostra come
+    # eseguire la rotazione. Chi parte per primo non conta (il loop e'
+    # circolare): primo membro come "figlio", gli altri in ordine di
+    # affinita' verso di lui.
+    child, others = group[0], list(group[1:])
+    others.sort(key=lambda o: matrix[(child, o) if child < o else (o, child)]["total"], reverse=True)
+    one_hop = one_hop_exploration(
+        child, others, matrix, name_map, character_ids, id_weights,
+        calendar, races, aptitudes, mode, min_aptitude,
+    )
+    resolved_per_member = one_hop.pop("_resolved_per_member")
+    one_hop["first_cycle_races"] = first_cycle_shared_races(
+        one_hop["cycles"][0], races, resolved_per_member,
+    )
+    for cycle in one_hop["cycles"]:
+        cycle["independent_training"] = independent_training_for(
+            cycle["child"], mode, it_threshold, aptitudes,
+        )
     return jsonify({
-        "pool": pool, "group": members, "total_score": score, "warning": warning,
-        "calendar_matrix": calendar_matrix,
+        "group": members, "total_score": score, "warning": warning,
+        "calendar_matrix": calendar_matrix, "one_hop": one_hop,
     })
 
 

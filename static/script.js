@@ -1227,11 +1227,17 @@ function getMinAptitude() {
   return result;
 }
 
+// Multiplo di 5 piu' vicino, limitato a [10, 110] (stessa regola di
+// config.normalize_independent_training_threshold).
 function getIndependentTrainingThreshold() {
   const value = Number(independentTrainingThresholdInput.value);
-  if (!Number.isFinite(value)) return 80;
-  return Math.max(1, Math.min(100, Math.round(value)));
+  if (independentTrainingThresholdInput.value === "" || !Number.isFinite(value)) return 70;
+  return Math.max(10, Math.min(110, Math.round(value / 5) * 5));
 }
+// Il campo mostra subito il valore corretto quando l'utente esce dal campo.
+independentTrainingThresholdInput.addEventListener("change", () => {
+  independentTrainingThresholdInput.value = getIndependentTrainingThreshold();
+});
 
 function renderMinAptitudeTable() {
   if (!infoAptitudeTable) return;
@@ -3243,6 +3249,12 @@ function renderLoop(data) {
   });
   results.appendChild(ul);
 
+  // Salvataggi precedenti alla rotazione nel loop non hanno one_hop.
+  if (data.one_hop) {
+    renderOneHop(data.one_hop, results);
+    if (data.one_hop.first_cycle_races) renderFirstCycleRaces(data.one_hop.first_cycle_races, results);
+  }
+
   resetTimelineTabs();
   setTimelineTab("original", t("tab_original"), data.calendar_matrix, data.group.map(m => m.character), true);
 }
@@ -3677,7 +3689,8 @@ async function runQuery() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           mode: calendarMode, global_only: globalOnly, owned, min_aptitude: minAptitude,
-          must_include: mustInclude, pool_size: 20,
+          must_include: mustInclude,
+          independent_training_threshold: itThreshold,
         }),
       });
       const data = await resp.json();
