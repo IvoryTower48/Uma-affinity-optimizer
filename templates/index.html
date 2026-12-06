@@ -223,9 +223,10 @@
               <button type="button" class="mode-tab-button" data-mode-choice="loop" data-i18n="opt_mode_loop">Miglior loop a 5 (solo posseduti)</button>
               <button type="button" class="mode-tab-button" data-mode-choice="rental" data-i18n="opt_mode_rental">Loop con genitore in prestito (solo posseduti)</button>
               <button type="button" class="mode-tab-button" data-mode-choice="ace" data-i18n="opt_mode_ace">Pianifica ace (PvP)</button>
+              <button type="button" class="mode-tab-button" data-mode-choice="veterans" data-i18n="opt_mode_veterans">Confronto veterani</button>
             </div>
 
-            <div>
+            <div class="hide-in-veterans">
               <label class="group-label" data-i18n="label_calendar">Vincolo di calendario</label>
               <div class="mode-tabs" id="calendar-tabs">
                 <button type="button" class="mode-tab-button" data-calendar-choice="career" data-i18n="opt_calendar_career">Con vincoli di carriera normale</button>
@@ -233,7 +234,7 @@
               </div>
             </div>
 
-            <div class="checkbox-field">
+            <div class="checkbox-field hide-in-veterans">
               <label>
                 <input type="checkbox" id="global-only-checkbox">
                 <span data-i18n="label_global_only">Solo personaggi già usciti su Global</span>
@@ -248,7 +249,7 @@
             </div>
           </div>
 
-          <div id="min-aptitude-field" class="control-card">
+          <div id="min-aptitude-field" class="control-card hide-in-veterans">
             <label data-i18n="label_min_aptitude">Soglie minime di aptitude per considerare una gara vincibile (solo per questa sessione)</label>
             <div class="min-aptitude-selects">
               <div><label for="min-apt-turf" data-i18n="label_apt_turf">Turf</label><select id="min-apt-turf" class="min-aptitude-select" data-category="turf"></select></div>
@@ -269,7 +270,7 @@
         <!-- Posseduti: parte del setup, ma si impostano una volta e poi restano
              salvati -- ripiegabili (stato ricordato), con un riassunto della
              selezione nell'intestazione cosi' si vede cosa e' attivo anche chiusi. -->
-        <div id="owned-field" class="owned-field control-card">
+        <div id="owned-field" class="owned-field control-card hide-in-veterans">
           <button type="button" id="owned-toggle" class="owned-toggle" aria-expanded="true" aria-controls="owned-body">
             <span class="field-section-title" data-i18n="label_owned_title">Personaggi posseduti</span>
             <span id="owned-summary" class="owned-summary"></span>
@@ -473,9 +474,35 @@
                 {% endfor %}
               </div>
             </div>
+
+            <!-- Confronto tra veterani (2026-12-07): per ora solo i set di white
+                 critiche; la matrice di confronto arriva nella fase 3. -->
+            <div id="veterans-field" class="control-card">
+              <p class="field-section-title" data-i18n="veterans_section_title">Confronto veterani</p>
+              <div class="white-sets">
+                <label for="white-set-select" class="group-label" data-i18n="white_sets_title">Set di white critiche</label>
+                <p class="field-intro" data-i18n="white_sets_intro"></p>
+                <div class="white-set-row">
+                  <select id="white-set-select"></select>
+                  <button type="button" id="white-set-new" class="modal-button-secondary" data-i18n="btn_white_set_new">Nuovo</button>
+                  <button type="button" id="white-set-duplicate" class="modal-button-secondary" data-i18n="btn_white_set_duplicate">Duplica</button>
+                  <button type="button" id="white-set-rename" class="modal-button-secondary" data-i18n="btn_white_set_rename">Rinomina</button>
+                  <button type="button" id="white-set-delete" class="modal-button-secondary" data-i18n="btn_white_set_delete">Elimina</button>
+                </div>
+                <p id="white-set-preset-note" class="field-intro" data-i18n="white_set_preset_note" hidden></p>
+                <div class="white-set-add-row">
+                  <input type="search" id="white-set-search" class="spark-search-input" data-i18n-placeholder="spark_search_placeholder" placeholder="Cerca spark…" autocomplete="off">
+                  <select id="white-set-spark"></select>
+                  <button type="button" id="white-set-add" class="modal-button-secondary" data-i18n="btn_white_set_add">Aggiungi al set</button>
+                </div>
+                <div id="white-set-sparks" class="ace-slot-sparks"></div>
+                <p id="white-set-empty" class="field-intro" data-i18n="white_set_empty" hidden></p>
+                <p id="white-set-error" class="warning" hidden></p>
+              </div>
+            </div>
           </div>
 
-        <div class="run-row">
+        <div class="run-row hide-in-veterans">
           <button id="run-button" class="run-button-large" data-i18n="btn_run">Esegui</button>
         </div>
       </section>
@@ -484,11 +511,11 @@
            disabilitato finche' non ce ne sono, vedi disablePdfButton/enablePdfButton
            in script.js) -- vive qui accanto a #results, non piu' vicino a Salva/
            Carica/Esegui (quelli riguardano l'input, non l'output). -->
-      <div class="results-toolbar">
+      <div class="results-toolbar hide-in-veterans">
         <button type="button" id="pdf-button" data-i18n="btn_generate_pdf" disabled>Genera PDF</button>
         <span id="pdf-status" class="pdf-export-status"></span>
       </div>
-      <section id="results" aria-live="polite">
+      <section id="results" class="hide-in-veterans" aria-live="polite">
         <p class="placeholder" data-i18n="placeholder_results">Scegli la modalità e il personaggio, poi premi Esegui: i risultati compariranno qui.</p>
       </section>
 
@@ -498,7 +525,7 @@
       <section id="debug-panel" class="debug-panel" aria-live="polite" hidden></section>
     </div>
 
-    <div class="right-panel">
+    <div class="right-panel hide-in-veterans">
       <div class="timeline-heading-row">
         <h2 data-i18n="heading_timeline">Timeline delle carriere</h2>
         <div class="info-popover">

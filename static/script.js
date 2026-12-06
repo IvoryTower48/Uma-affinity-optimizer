@@ -1,5 +1,5 @@
 // Modalita' e vincolo di calendario correnti: li scrivono i tab (vedi setMode).
-const MODES = ["top4", "loop", "rental", "ace"];
+const MODES = ["top4", "loop", "rental", "ace", "veterans"];
 const CALENDARS = ["career", "mant"];
 let currentMode = "top4";
 let currentCalendar = "career";
@@ -36,6 +36,7 @@ const rentalGpASelect = document.getElementById("rental-gp-a-select");
 const rentalGpBSelect = document.getElementById("rental-gp-b-select");
 const rentalFixedSelects = Array.from(document.querySelectorAll(".rental-fixed-select"));
 const aceField = document.getElementById("ace-field");
+const veteransField = document.getElementById("veterans-field");
 const aceCharacterSelects = Array.from(document.querySelectorAll(".ace-character-select"));
 const aceSlotSelects = Array.from(document.querySelectorAll(".ace-slot-select"));
 const runButton = document.getElementById("run-button");
@@ -208,6 +209,25 @@ const I18N = {
     rental_heading: "Rental loop con {name}",
     rental_total_label: "Total Loop Affinity",
     opt_mode_ace: "Pianifica ace (PvP)",
+    opt_mode_veterans: "Confronto veterani",
+    veterans_section_title: "Confronto veterani",
+    white_sets_title: "Set di white critiche",
+    white_sets_intro: "Le white che un loop non deve perdere. I set predefiniti per stile non si modificano: duplicali per crearne uno tuo.",
+    white_sets_group_presets: "Predefiniti",
+    white_sets_group_user: "I tuoi set",
+    btn_white_set_new: "Nuovo",
+    btn_white_set_duplicate: "Duplica",
+    btn_white_set_rename: "Rinomina",
+    btn_white_set_delete: "Elimina",
+    btn_white_set_add: "Aggiungi al set",
+    white_set_preset_note: "Set predefinito, solo lettura: usa Duplica per modificarlo.",
+    white_set_empty: "Nessuna white in questo set.",
+    white_set_name_prompt: "Nome del set:",
+    white_set_new_name: "Nuovo set",
+    white_set_copy_name: "{name} (copia)",
+    white_set_delete_confirm: "Eliminare il set {name}?",
+    white_set_name_taken: "Esiste già un tuo set con questo nome.",
+    white_set_save_error: "Salvataggio dei set non riuscito: {error}",
     ace_section_title: "Pianifica ace (PvP)",
     ace_intro: "Fino a 3 ace (i veterani schierabili in PvP), uno per tab. Per ogni genitore scegli un personaggio, aggiungi un veterano o lascia \"(automatico)\": il calcolo ci mette il personaggio o il veterano migliore, secondo l'interruttore qui sotto. I nonni non si scelgono: sono i genitori del veterano, altrimenti li suggerisce il calcolo.",
     label_ace_suggest: "Suggerisci",
@@ -542,6 +562,25 @@ const I18N = {
     rental_heading: "Rental loop with {name}",
     rental_total_label: "Total Loop Affinity",
     opt_mode_ace: "Plan aces (PvP)",
+    opt_mode_veterans: "Compare veterans",
+    veterans_section_title: "Compare veterans",
+    white_sets_title: "Critical white sets",
+    white_sets_intro: "The whites a loop must not lose. The built-in sets per running style can't be edited: duplicate one to make your own.",
+    white_sets_group_presets: "Built-in",
+    white_sets_group_user: "Your sets",
+    btn_white_set_new: "New",
+    btn_white_set_duplicate: "Duplicate",
+    btn_white_set_rename: "Rename",
+    btn_white_set_delete: "Delete",
+    btn_white_set_add: "Add to set",
+    white_set_preset_note: "Built-in set, read-only: use Duplicate to edit it.",
+    white_set_empty: "No whites in this set.",
+    white_set_name_prompt: "Set name:",
+    white_set_new_name: "New set",
+    white_set_copy_name: "{name} (copy)",
+    white_set_delete_confirm: "Delete the set {name}?",
+    white_set_name_taken: "You already have a set with this name.",
+    white_set_save_error: "Could not save the sets: {error}",
     ace_section_title: "Plan aces (PvP)",
     ace_intro: "Up to 3 aces (the veterans you can field in PvP), one per tab. For each parent pick a character, add a veteran or leave \"(auto)\": the calculation fills in the best character or veteran, depending on the switch below. Grandparents are not picked: they are the veteran's parents, otherwise the calculation suggests them.",
     label_ace_suggest: "Suggest",
@@ -946,6 +985,7 @@ const langToggle = makeToggleControl(
     buildRentalSparkPanel();
     populateSuggestConditions();
     updateOwnedSummary();
+    renderWhiteSets();
     rerenderLastRun();
     if (lastUmamoeKeyState) showUmamoeKeyState(...lastUmamoeKeyState);
   },
@@ -1164,6 +1204,9 @@ function updateFieldVisibility() {
   loopField.style.display = mode === "loop" ? "" : "none";
   rentalField.style.display = mode === "rental" ? "" : "none";
   aceField.style.display = mode === "ace" ? "" : "none";
+  veteransField.style.display = mode === "veterans" ? "" : "none";
+  document.body.dataset.mode = mode;  // CSS: .hide-in-veterans
+  if (mode === "veterans") loadWhiteSets();
   applyModeTabButtons();
   // Mentre #ace-field era display:none le sue select avevano clientWidth 0,
   // quindi fitSelectFont (chiamata al popolamento) non poteva calcolare
@@ -5545,6 +5588,151 @@ function makeVeteranSuggest(prefix, onChange) {
   });
   return api;
 }
+
+// ---- Set di white critiche (confronto tra veterani, fase 2, 2026-12-07) ----
+// Predefiniti (data/critical_white_presets.json, sola lettura) + set
+// dell'utente (data/critical_white_sets.json, salvati a ogni modifica con la
+// lista intera). Il set scelto si ricorda in localStorage; la matrice di
+// confronto (fase 3) lo legge con getCriticalWhiteSet().
+const WHITE_SET_STORAGE_KEY = "uma-critical-white-set";
+const whiteSetSelect = document.getElementById("white-set-select");
+const whiteSetSearch = document.getElementById("white-set-search");
+const whiteSetSpark = document.getElementById("white-set-spark");
+const whiteSetSparksEl = document.getElementById("white-set-sparks");
+const whiteSetError = document.getElementById("white-set-error");
+let whiteSets = null;  // { presets: [{name, sparks}], sets: [...] }, null = non ancora caricati
+
+async function loadWhiteSets() {
+  if (whiteSets) return;
+  await loadSparkCatalog();
+  whiteSets = await fetch("/api/white_sets").then(r => r.json());
+  let stored = null;
+  try { stored = localStorage.getItem(WHITE_SET_STORAGE_KEY); } catch (err) { /* resta il primo */ }
+  renderWhiteSets(stored);
+}
+
+// "p:0" = primo predefinito, "u:2" = terzo set dell'utente
+function currentWhiteSetRef() {
+  const [kind, index] = (whiteSetSelect.value || "").split(":");
+  const list = kind === "u" ? whiteSets.sets : whiteSets.presets;
+  return { kind, index: Number(index), set: list[Number(index)] };
+}
+
+function getCriticalWhiteSet() {
+  return whiteSets && whiteSetSelect.value ? currentWhiteSetRef().set : null;
+}
+
+function renderWhiteSets(selectValue = whiteSetSelect.value) {
+  if (!whiteSets) return;
+  whiteSetSelect.innerHTML = "";
+  [["p", "white_sets_group_presets", whiteSets.presets], ["u", "white_sets_group_user", whiteSets.sets]]
+    .forEach(([kind, labelKey, list]) => {
+      if (!list.length) return;
+      const group = document.createElement("optgroup");
+      group.label = t(labelKey);
+      list.forEach((set, i) => group.appendChild(new Option(set.name, `${kind}:${i}`)));
+      whiteSetSelect.appendChild(group);
+    });
+  const values = [...whiteSetSelect.options].map(o => o.value);
+  whiteSetSelect.value = values.includes(selectValue) ? selectValue : (values[0] || "");
+  try { localStorage.setItem(WHITE_SET_STORAGE_KEY, whiteSetSelect.value); } catch (err) { /* non bloccante */ }
+
+  const { kind, set } = whiteSetSelect.value ? currentWhiteSetRef() : {};
+  const editable = kind === "u";
+  document.getElementById("white-set-duplicate").disabled = !set;
+  document.getElementById("white-set-rename").disabled = !editable;
+  document.getElementById("white-set-delete").disabled = !editable;
+  document.getElementById("white-set-preset-note").hidden = kind !== "p";
+  document.querySelector(".white-set-add-row").hidden = !editable;
+  document.getElementById("white-set-empty").hidden = !set || set.sparks.length > 0;
+
+  const names = new Map(sparkCatalog.white.map(s => [s.id, s.name_en]));
+  whiteSetSparksEl.innerHTML = "";
+  (set ? set.sparks : []).forEach((id, idx) => {
+    const chip = document.createElement("span");
+    chip.className = "ace-slot-spark-chip";
+    chip.dataset.cat = "white";
+    chip.textContent = names.get(id) || id;
+    if (editable) {
+      const removeBtn = document.createElement("button");
+      removeBtn.type = "button";
+      removeBtn.title = t("ace_slot_spark_remove_title");
+      removeBtn.textContent = "×";
+      removeBtn.addEventListener("click", () => { set.sparks.splice(idx, 1); saveWhiteSets(); });
+      chip.appendChild(removeBtn);
+    }
+    whiteSetSparksEl.appendChild(chip);
+  });
+  populateWhiteSetSparkSelect();
+}
+
+function populateWhiteSetSparkSelect() {
+  const set = getCriticalWhiteSet();
+  const options = sparkCatalog.white.filter(s => !(set && set.sparks.includes(s.id))).map(s => [s.id, s.name_en]);
+  fillSparkSelect(whiteSetSpark, options, t("opt_spark_picker_placeholder"), whiteSetSearch.value);
+}
+
+async function saveWhiteSets(selectValue) {
+  renderWhiteSets(selectValue);
+  whiteSetError.hidden = true;
+  try {
+    const resp = await fetch("/api/white_sets", {
+      method: "PUT", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ sets: whiteSets.sets }),
+    });
+    const data = await resp.json();
+    if (!resp.ok) throw new Error(data.error || resp.status);
+  } catch (err) {
+    whiteSetError.textContent = t("white_set_save_error", { error: err.message });
+    whiteSetError.hidden = false;
+  }
+}
+
+// Nome dal prompt: vuoto/Annulla = nessuna azione, doppione = avviso.
+function askWhiteSetName(initial, ownIndex = -1) {
+  const name = (prompt(t("white_set_name_prompt"), initial) || "").trim();
+  if (!name) return null;
+  if (whiteSets.sets.some((x, i) => i !== ownIndex && x.name === name)) {
+    alert(t("white_set_name_taken"));
+    return null;
+  }
+  return name;
+}
+
+function addWhiteSet(name, sparks) {
+  whiteSets.sets.push({ name, sparks });
+  saveWhiteSets(`u:${whiteSets.sets.length - 1}`);
+}
+
+whiteSetSelect.addEventListener("change", () => { whiteSetSearch.value = ""; renderWhiteSets(); });
+whiteSetSearch.addEventListener("input", populateWhiteSetSparkSelect);
+document.getElementById("white-set-new").addEventListener("click", () => {
+  const name = askWhiteSetName(t("white_set_new_name"));
+  if (name) addWhiteSet(name, []);
+});
+document.getElementById("white-set-duplicate").addEventListener("click", () => {
+  const { set } = currentWhiteSetRef();
+  const name = askWhiteSetName(t("white_set_copy_name", { name: set.name }));
+  if (name) addWhiteSet(name, [...set.sparks]);
+});
+document.getElementById("white-set-rename").addEventListener("click", () => {
+  const { index, set } = currentWhiteSetRef();
+  const name = askWhiteSetName(set.name, index);
+  if (name) { set.name = name; saveWhiteSets(); }
+});
+document.getElementById("white-set-delete").addEventListener("click", () => {
+  const { index, set } = currentWhiteSetRef();
+  if (!confirm(t("white_set_delete_confirm", { name: set.name }))) return;
+  whiteSets.sets.splice(index, 1);
+  saveWhiteSets("");
+});
+document.getElementById("white-set-add").addEventListener("click", () => {
+  const { set } = currentWhiteSetRef();
+  if (!whiteSetSpark.value || set.sparks.includes(whiteSetSpark.value)) return;
+  set.sparks.push(whiteSetSpark.value);
+  whiteSetSearch.value = "";
+  saveWhiteSets();
+});
 
 const aceSuggest = makeVeteranSuggest("ace", () => aceInputChanged());
 const rentalSuggest = makeVeteranSuggest("rental", () => updateRentalVeteranState());

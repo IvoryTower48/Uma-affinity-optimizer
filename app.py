@@ -12,6 +12,7 @@ Costo: zero. Gira solo sul PC di chi lo lancia, nessun hosting.
 """
 from flask import Flask, render_template, request, jsonify, Response, send_file, abort
 import argparse
+import json
 import os
 import sys
 import threading
@@ -363,6 +364,31 @@ def api_veterans_prune():
     if request.method == "POST":
         return jsonify({"purged": veterans_store.purge_veterans(DATA_DIR, [v["id"] for v in prunable])})
     return jsonify({"count": len(prunable), "veterans": [{"id": v["id"], "name": v["name"]} for v in prunable]})
+
+
+# Set di white critiche (confronto tra veterani, 2026-12-07): i predefiniti
+# per stile (Front/Pace/Late/End) sono un file del progetto, quelli
+# dell'utente un file personale gitignored. Il browser gestisce crea/
+# rinomina/modifica/elimina e rimanda la lista intera.
+WHITE_PRESETS_FILE = "critical_white_presets.json"
+WHITE_SETS_FILE = "critical_white_sets.json"
+
+
+@app.route("/api/white_sets", methods=["GET", "PUT"])
+def api_white_sets():
+    """GET = {presets, sets}; PUT {sets: [{name, sparks: [spark_id]}]}."""
+    path = os.path.join(DATA_DIR, WHITE_SETS_FILE)
+    if request.method == "PUT":
+        sets = (request.get_json(silent=True) or {}).get("sets")
+        if not isinstance(sets, list) or not all(
+                isinstance(x, dict) and str(x.get("name", "")).strip() and isinstance(x.get("sparks"), list)
+                for x in sets):
+            return jsonify({"error": "Set non validi."}), 400
+        sets = [{"name": str(x["name"]).strip(), "sparks": [str(i) for i in x["sparks"]]} for x in sets]
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(sets, f, ensure_ascii=False, indent=2)
+    return jsonify({"presets": data_updater.get_data_json(DATA_DIR, WHITE_PRESETS_FILE, []),
+                    "sets": data_updater.get_data_json(DATA_DIR, WHITE_SETS_FILE, [])})
 
 
 @app.route("/api/veterans/<veteran_id>/name", methods=["PUT"])

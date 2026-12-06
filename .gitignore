@@ -43,3 +43,7 @@ design/
 
 # Generato da PyInstaller a ogni build (build_exe.bat passa tutte le opzioni)
 *.spec
+
+# Set di white critiche creati dall utente (i predefiniti sono
+# data/critical_white_presets.json, nel repository)
+data/critical_white_sets.json

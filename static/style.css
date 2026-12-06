@@ -2785,3 +2785,28 @@ button, .mode-tab-button, .lang-button, .theme-button, .layout-button,
 
 .veteran-info-lines { margin: var(--space-1) 0; }
 .veteran-info-lines .veteran-info-line { margin: 0.1rem 0; }
+
+/* Confronto veterani (2026-12-07): la modalita' non usa calendario, soglie,
+   Esegui, risultati e timeline -- spariscono e il riquadro prende la larghezza. */
+body[data-mode="veterans"] .hide-in-veterans { display: none !important; }
+
+.white-sets {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.white-set-row,
+.white-set-add-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.white-set-row select,
+.white-set-add-row select,
+.white-set-add-row input { width: auto; }
+
+.white-set-row select { min-width: 14rem; }
+.white-set-add-row[hidden] { display: none; }
