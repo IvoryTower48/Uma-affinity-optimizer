@@ -43,6 +43,7 @@ e con Gametora stesso, la cui scheda "Veteran" si ferma a "Legacy 1/2").
 """
 import json
 import uuid
+from datetime import datetime, timezone
 from pathlib import Path
 
 from display_names import format_character_name
@@ -55,7 +56,7 @@ def _card_id_from_green(holder: dict):
 def _normalize_all(veterans: list) -> tuple[list, bool]:
     """Aggiunge i campi assenti nei record scritti prima che esistessero --
     solo in lettura, ma essendo una migrazione la scrive UNA SOLA VOLTA (vedi
-    get_veterans) cosi' resta stabile ai letture successive.
+    get_all_veterans) cosi' resta stabile alle letture successive.
 
     'name' di ripiego per i veterani creati prima di questo campo: NUMERATO
     (non lasciato ambiguo) -- un batch di veterani gia' esistenti con lo
@@ -92,7 +93,21 @@ def _veterans_path(data_dir) -> Path:
 
 
 def get_veterans(data_dir) -> list:
-    """Elenco dei veterani salvati (lista vuota se non ancora creato nessuno).
+    """Veterani vivi: quelli segnati come cancellati (deleted_at, vedi
+    delete_veteran) restano solo per la cronologia, mai nei menu/piani."""
+    return _visible(get_all_veterans(data_dir))
+
+
+def _visible(veterans: list) -> list:
+    return [v for v in veterans if not v.get("deleted_at")]
+
+
+def _now() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def get_all_veterans(data_dir) -> list:
+    """Tutti i veterani salvati, compresi i cancellati (lista vuota se nessuno).
     Migra sul posto i record scritti prima di un campo nuovo (vedi
     _normalize_all) -- se qualcosa e' cambiato, lo scrive subito su disco
     (una tantum), cosi' la migrazione resta stabile invece di ricalcolare
@@ -125,13 +140,13 @@ def rename_veteran(data_dir, veteran_id: str, name: str) -> list:
     name = (name or "").strip()
     if not name:
         raise ValueError("Il nome del veterano non puo' essere vuoto.")
-    veterans = get_veterans(data_dir)
+    veterans = get_all_veterans(data_dir)
     veteran = next((v for v in veterans if v["id"] == veteran_id), None)
     if veteran is None:
         raise ValueError("Veterano non trovato.")
     veteran["name"] = name
     _save_veterans(data_dir, veterans)
-    return veterans
+    return _visible(veterans)
 
 
 def import_veterans(data_dir, parsed_veterans: list) -> list:
@@ -146,7 +161,7 @@ def import_veterans(data_dir, parsed_veterans: list) -> list:
     batch, cosi' piu' veterani importati insieme con lo stesso personaggio
     restano distinti fin da subito, non tutti "#1". Ritorna la lista
     aggiornata di TUTTI i veterani (esistenti + importati)."""
-    veterans = get_veterans(data_dir)
+    veterans = get_all_veterans(data_dir)
     for parsed in parsed_veterans:
         existing_count = sum(1 for v in veterans if v["character"] == parsed["character"])
         veterans.append({
@@ -159,7 +174,7 @@ def import_veterans(data_dir, parsed_veterans: list) -> list:
             "parent2": parsed["parent2"],
         })
     _save_veterans(data_dir, veterans)
-    return veterans
+    return _visible(veterans)
 
 
 def _source_key(veteran: dict):
@@ -173,34 +188,44 @@ def _source_key(veteran: dict):
 
 def sync_imported_veterans(data_dir, parsed_veterans: list, full: bool) -> tuple:
     """
-    Import da file umadump (regole dell'utente, 2026-11-21):
+    Import da file umadump (regole dell'utente, 2026-11-21 e 2026-12-06):
     - un veterano nuovo viene aggiunto (nome "Personaggio — memo" o
       "Personaggio #N", vedi veterans_umadump.default_name);
     - uno gia' presente (stesso giocatore + stesso id nel gioco) resta
-      com'e', comprese le modifiche fatte nel tool (nome, spark);
+      com'e', comprese le modifiche fatte nel tool (nome, spark); si aggiorna
+      solo il lucchetto (is_locked), e se era segnato come cancellato torna
+      visibile (e' ancora nel gioco);
     - con un inventario COMPLETO (full), i veterani importati da file dello
-      stesso giocatore che non ci sono piu' vengono cancellati (trasferiti
-      in gioco). Quelli di altri giocatori (presi in prestito) e quelli
-      creati a mano o importati da Gametora non vengono mai toccati.
-    Ritorna (tutti i veterani, {added, unchanged, removed}).
+      stesso giocatore che non ci sono piu' vengono SEGNATI come cancellati
+      (deleted_at): spariscono dai menu ma restano per la cronologia. Quelli
+      di altri giocatori (presi in prestito) e quelli creati a mano o
+      importati da Gametora non vengono mai toccati.
+    Ritorna (veterani vivi, {added, unchanged, removed}); removed = segnati
+    come cancellati da questo import.
     """
     from veterans_umadump import default_name
 
-    veterans = get_veterans(data_dir)
-    existing_keys = {_source_key(v) for v in veterans} - {None}
+    veterans = get_all_veterans(data_dir)
+    by_key = {_source_key(v): v for v in veterans if _source_key(v)}
     incoming_keys = {_source_key(p) for p in parsed_veterans}
     stats = {"added": 0, "unchanged": 0, "removed": 0}
 
     if full:
         viewers = {key[0] for key in incoming_keys}
-        kept = [v for v in veterans
-                if not (_source_key(v) and _source_key(v)[0] in viewers and _source_key(v) not in incoming_keys)]
-        stats["removed"] = len(veterans) - len(kept)
-        veterans = kept
+        now = _now()
+        for key, v in by_key.items():
+            if key[0] in viewers and key not in incoming_keys and not v.get("deleted_at"):
+                v["deleted_at"] = now
+                stats["removed"] += 1
 
     for parsed in parsed_veterans:
-        if _source_key(parsed) in existing_keys:
-            stats["unchanged"] += 1
+        existing = by_key.get(_source_key(parsed))
+        if existing is not None:
+            existing["is_locked"] = parsed["is_locked"]
+            if existing.pop("deleted_at", None):
+                stats["added"] += 1  # ricomparso nel gioco: per l'utente e' di nuovo in lista
+            else:
+                stats["unchanged"] += 1
             continue
         count = sum(1 for v in veterans if v["character"] == parsed["character"])
         record = {k: v for k, v in parsed.items() if k != "memo"}
@@ -208,7 +233,7 @@ def sync_imported_veterans(data_dir, parsed_veterans: list, full: bool) -> tuple
                          "name": default_name(parsed["character"], parsed["memo"], count), **record})
         stats["added"] += 1
     _save_veterans(data_dir, veterans)
-    return veterans, stats
+    return _visible(veterans), stats
 
 
 def upsert_borrowed_veteran(data_dir, parsed: dict) -> tuple:
@@ -219,7 +244,7 @@ def upsert_borrowed_veteran(data_dir, parsed: dict) -> tuple:
     Ritorna (tutti i veterani, id, sostituito)."""
     from veterans_umadump import default_name
 
-    veterans = get_veterans(data_dir)
+    veterans = get_all_veterans(data_dir)
     trainer_id = parsed["source"]["trainer_id"]
     record = {k: v for k, v in parsed.items() if k != "memo"}
     for i, v in enumerate(veterans):
@@ -230,24 +255,79 @@ def upsert_borrowed_veteran(data_dir, parsed: dict) -> tuple:
                 parsed["character"], parsed["source"]["trainer_name"], 0)
             veterans[i] = {"id": v["id"], "name": name, **record}
             _save_veterans(data_dir, veterans)
-            return veterans, v["id"], True
+            return _visible(veterans), v["id"], True
     count = sum(1 for v in veterans if v["character"] == parsed["character"])
     new_id = uuid.uuid4().hex
     veterans.append({"id": new_id, "name": default_name(parsed["character"], parsed["source"]["trainer_name"], count),
                      **record})
     _save_veterans(data_dir, veterans)
-    return veterans, new_id, False
+    return _visible(veterans), new_id, False
 
 
 def delete_veteran(data_dir, veteran_id: str) -> bool:
-    """Rimuove il veterano con quell'id. Ritorna True se trovato e rimosso,
-    False se l'id non esisteva (nessun errore, il chiamante decide come
-    segnalarlo)."""
-    veterans = get_veterans(data_dir)
-    remaining = [v for v in veterans if v["id"] != veteran_id]
-    if len(remaining) == len(veterans):
+    """Bottone "Cancella veterano": lo SEGNA come cancellato (deleted_at),
+    come un veterano sparito dal re-import -- resta per la cronologia.
+    Ritorna False se l'id non esiste o era gia' cancellato."""
+    veterans = get_all_veterans(data_dir)
+    veteran = next((v for v in veterans if v["id"] == veteran_id and not v.get("deleted_at")), None)
+    if veteran is None:
         return False
-    _save_veterans(data_dir, remaining)
+    veteran["deleted_at"] = _now()
+    _save_veterans(data_dir, veterans)
     return True
 
 
+def purge_veterans(data_dir, veteran_ids) -> int:
+    """Cancellazione COMPLETA (vivi o gia' cancellati): i record spariscono.
+    I collegamenti genitore-figlio non sono salvati ma ricalcolati (vedi
+    lineage), quindi spariscono con loro: i figli vedranno quel genitore
+    come fuori account. Ritorna quanti ne ha rimossi."""
+    wanted = set(veteran_ids)
+    veterans = get_all_veterans(data_dir)
+    remaining = [v for v in veterans if v["id"] not in wanted]
+    if len(remaining) != len(veterans):
+        _save_veterans(data_dir, remaining)
+    return len(veterans) - len(remaining)
+
+
+def _lineage_key(holder: dict):
+    """Impronta di un veterano o della copia di un genitore dentro un figlio:
+    le spark di un veterano non cambiano piu' dopo la carriera, quindi la
+    copia salvata nel figlio coincide con l'originale. Verificata sui dati
+    reali (2026-12-05): 260 genitori trovati, 0 ambigui."""
+    return (holder.get("character"), holder.get("card_id"), tuple(sorted(holder.get("won_races") or [])),
+            tuple(sorted((s["spark_id"], s["stars"]) for s in holder.get("white_sparks") or [])))
+
+
+def lineage(veterans: list) -> dict:
+    """{id veterano: [id genitore1 o None, id genitore2 o None]}, calcolato
+    al volo (mai salvato). None = genitore non nella lista (fuori account o
+    in prestito) oppure impronta ambigua (piu' candidati: meglio nessun
+    collegamento che uno sbagliato)."""
+    by_key = {}
+    for v in veterans:
+        by_key.setdefault(_lineage_key(v), []).append(v["id"])
+    result = {}
+    for v in veterans:
+        ids = []
+        for slot in ("parent1", "parent2"):
+            parent = v.get(slot)
+            found = [i for i in by_key.get(_lineage_key(parent), []) if i != v["id"]] if parent else []
+            ids.append(found[0] if len(found) == 1 else None)
+        result[v["id"]] = ids
+    return result
+
+
+def prunable_veterans(veterans: list) -> list:
+    """Veterani cancellati senza nessun discendente vivo, a qualsiasi
+    profondita': non possono piu' finire in un'ispirazione, quindi la
+    cronologia non li perde. Gli antenati dei vivi restano tutti."""
+    parents = lineage(veterans)
+    needed = set()
+    stack = [v["id"] for v in veterans if not v.get("deleted_at")]
+    while stack:
+        for parent_id in parents[stack.pop()]:
+            if parent_id and parent_id not in needed:
+                needed.add(parent_id)
+                stack.append(parent_id)
+    return [v for v in veterans if v.get("deleted_at") and v["id"] not in needed]

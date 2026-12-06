@@ -332,9 +332,37 @@ def api_veterans():
 
 @app.route("/api/veterans/<veteran_id>", methods=["DELETE"])
 def api_veteran_delete(veteran_id):
+    """Segna come cancellato (resta per la cronologia), vedi veterans.delete_veteran."""
     if not veterans_store.delete_veteran(DATA_DIR, veteran_id):
         return jsonify({"error": "Veterano non trovato."}), 404
     return jsonify({"deleted": veteran_id})
+
+
+@app.route("/api/veterans/history")
+def api_veterans_history():
+    """Tutti i veterani, cancellati compresi, ognuno con 'parents' = [id|None,
+    id|None] calcolati al volo (veterans.lineage): base della cronologia."""
+    veterans = veterans_store.get_all_veterans(DATA_DIR)
+    parents = veterans_store.lineage(veterans)
+    return jsonify([{**v, "parents": parents[v["id"]]} for v in veterans])
+
+
+@app.route("/api/veterans/purge", methods=["POST"])
+def api_veterans_purge():
+    """Cancellazione completa di una lista di veterani: {ids: [...]}."""
+    ids = (request.get_json(silent=True) or {}).get("ids") or []
+    return jsonify({"purged": veterans_store.purge_veterans(DATA_DIR, ids)})
+
+
+@app.route("/api/veterans/prune", methods=["GET", "POST"])
+def api_veterans_prune():
+    """GET = anteprima dei cancellati senza discendenti vivi (veterans.
+    prunable_veterans); POST = li rimuove. La POST ricalcola: rimuove solo
+    quelli ancora rimovibili adesso, non una lista vecchia dal browser."""
+    prunable = veterans_store.prunable_veterans(veterans_store.get_all_veterans(DATA_DIR))
+    if request.method == "POST":
+        return jsonify({"purged": veterans_store.purge_veterans(DATA_DIR, [v["id"] for v in prunable])})
+    return jsonify({"count": len(prunable), "veterans": [{"id": v["id"], "name": v["name"]} for v in prunable]})
 
 
 @app.route("/api/veterans/<veteran_id>/name", methods=["PUT"])
@@ -530,8 +558,8 @@ def api_veterans_import_umadump():
     """
     Importa veterani da un file di umadump (trained_chara_data.json, il
     contenuto JSON e' il payload): una lista = inventario completo,
-    sincronizzato (aggiunti i nuovi, cancellati quelli importati da file che
-    non ci sono piu'); un singolo veterano = solo aggiunto. Vedi
+    sincronizzato (aggiunti i nuovi, segnati come cancellati quelli importati
+    da file che non ci sono piu', lucchetto aggiornato); un singolo veterano = solo aggiunto. Vedi
     veterans_umadump.parse_umadump e veterans.sync_imported_veterans.
     """
     payload = request.get_json(silent=True)
