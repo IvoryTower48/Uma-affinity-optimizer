@@ -172,7 +172,10 @@
            veterani, qui non serve un secondo pulsante di import. -->
       <div class="veteran-picker-count-row">
         <p id="veteran-picker-count" class="veteran-info-line"></p>
-        <button type="button" id="veteran-import-cancel-button" class="modal-button-secondary" data-i18n="btn_cancel">Annulla</button>
+        <span class="veteran-picker-actions">
+          <button type="button" id="veteran-import-cancel-button" class="modal-button-secondary" data-i18n="btn_cancel">Annulla</button>
+          <button type="button" id="veteran-import-done-button" data-i18n="btn_veteran_compare_done" hidden>Confronta</button>
+        </span>
       </div>
 
       <div id="veteran-import-list" class="veteran-picker-grid"></div>
@@ -498,6 +501,20 @@
                 <div id="white-set-sparks" class="ace-slot-sparks"></div>
                 <p id="white-set-empty" class="field-intro" data-i18n="white_set_empty" hidden></p>
                 <p id="white-set-error" class="warning" hidden></p>
+              </div>
+
+              <!-- Matrice: colonne = veterani scelti (2-4), righe = spark in
+                   ordine di gioco (blu, rosa, verdi, white, gare). -->
+              <div class="veteran-compare">
+                <div class="veteran-compare-toolbar">
+                  <button type="button" id="veteran-compare-pick" class="modal-button-secondary" data-i18n="btn_veteran_compare_pick">Scegli veterani…</button>
+                  <span id="veteran-compare-rate-switch"></span>
+                  <label class="checkbox-inline">
+                    <input type="checkbox" id="veteran-compare-other-whites">
+                    <span data-i18n="compare_show_other_whites">Mostra le altre white</span>
+                  </label>
+                </div>
+                <div id="veteran-compare-table"></div>
               </div>
             </div>
           </div>
