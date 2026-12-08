@@ -241,6 +241,10 @@ const I18N = {
     history_show_loops: "Colora i loop",
     btn_history_save_tree: "Salva albero",
     history_show_descendants: "Mostra anche i discendenti",
+    history_select_mode: "Modalità selezione",
+    history_select_title: "Clic = aggiungi/togli dal confronto (senza la spunta: doppio clic)",
+    history_select_max: "Al massimo {max} veterani nel confronto.",
+    history_select_deleted: "Un veterano cancellato non si può confrontare.",
     history_filter_count: "{n} veterani con queste spark",
     history_tree_name_prompt: "Nome dell'albero:",
     history_tree_name_empty: "Il nome dell'albero non può essere vuoto.",
@@ -627,6 +631,10 @@ const I18N = {
     history_show_loops: "Color the loops",
     btn_history_save_tree: "Save tree",
     history_show_descendants: "Also show descendants",
+    history_select_mode: "Selection mode",
+    history_select_title: "Click = add/remove from the comparison (without this box: double click)",
+    history_select_max: "At most {max} veterans in the comparison.",
+    history_select_deleted: "A deleted veteran cannot be compared.",
     history_filter_count: "{n} veterans with these sparks",
     history_tree_name_prompt: "Tree name:",
     history_tree_name_empty: "The tree name cannot be empty.",
@@ -5841,6 +5849,12 @@ let veteranCompareSelection = null;  // ids in scelta mentre il popup e' aperto 
 let veteranCompareIds = [];
 try { veteranCompareIds = JSON.parse(localStorage.getItem(COMPARE_STORAGE_KEY)) || []; } catch (err) { /* nessuna scelta */ }
 
+function setVeteranCompareIds(ids) {
+  veteranCompareIds = [...ids];
+  try { localStorage.setItem(COMPARE_STORAGE_KEY, JSON.stringify(veteranCompareIds)); } catch (err) { /* non bloccante */ }
+  if (historyData) renderHistorySelection();
+}
+
 async function enterVeteransMode() {
   await loadWhiteSets();
   if (!veteransCache.length) await loadVeterans();
@@ -6007,8 +6021,7 @@ document.getElementById("veteran-compare-pick").addEventListener("click", () => 
   openVeteranImportModal();
 });
 veteranImportDoneButton.addEventListener("click", () => {
-  veteranCompareIds = [...veteranCompareSelection];
-  try { localStorage.setItem(COMPARE_STORAGE_KEY, JSON.stringify(veteranCompareIds)); } catch (err) { /* non bloccante */ }
+  setVeteranCompareIds(veteranCompareSelection);
   closeVeteranImportModal();
   renderVeteranCompare();
 });
@@ -6446,6 +6459,7 @@ async function loadHistoryMap() {
   renderHistoryTrees();
   populateHistoryFilterSparks();
   applyHistoryFilters();
+  renderHistorySelection();
   document.getElementById("history-names").replaceChildren(...[...historyData.nodes.values()]
     .filter(n => !n.v.deleted_at).map(n => Object.assign(document.createElement("option"), { value: n.v.name })));
   fitHistory();
@@ -6528,11 +6542,24 @@ historyMap.addEventListener("pointermove", e => {
   historyView.x = historyDrag.x + dx; historyView.y = historyDrag.y + dy;
   applyHistoryView();
 });
+// Doppio clic sullo stesso veterano = aggiungi/togli dal confronto e
+// l'evidenza torna com'era prima del primo clic. Con "Modalita' selezione"
+// basta il clic semplice e l'evidenza non cambia.
+let historyLastClick = { id: null, at: 0, focusBefore: null };
 historyMap.addEventListener("pointerup", e => {
   const drag = historyDrag; historyDrag = null;
   if (!drag || drag.moved) return;
   const node = document.elementsFromPoint(e.clientX, e.clientY).find(el => el.closest?.(".history-node"))?.closest(".history-node");
-  highlightHistory(node ? node.dataset.id : null);
+  const id = node ? node.dataset.id : null;
+  if (id && historySelectBox.checked) return toggleHistorySelection(id);
+  const last = historyLastClick;
+  if (id && last.id === id && e.timeStamp - last.at < 400) {
+    historyLastClick = { id: null, at: 0, focusBefore: null };
+    highlightHistory(last.focusBefore);
+    return toggleHistorySelection(id);
+  }
+  historyLastClick = { id, at: e.timeStamp, focusBefore: historyFocus };
+  highlightHistory(id);
 });
 
 document.getElementById("history-zoom-in").addEventListener("click", () => {
@@ -6672,3 +6699,46 @@ document.getElementById("history-filter-add").addEventListener("click", () => {
   applyHistoryFilters();
 });
 populateStarsSelect(historyFilterStars, "parent");
+
+// --- Selezione per il confronto dalla mappa (2026-12-08) ---
+// Stessa lista del popup (veteranCompareIds, localStorage). Cancellati
+// esclusi: niente affinita' in /history e non piu' usabili.
+const historySelectBox = document.getElementById("history-select-mode");
+const historyCompareButton = document.getElementById("history-compare");
+
+function toggleHistorySelection(id) {
+  const n = historyData.nodes.get(id);
+  const ids = veteranCompareIds.filter(x => x !== id);
+  if (ids.length === veteranCompareIds.length) {
+    if (n.v.deleted_at) return showHistoryTreeError(t("history_select_deleted"));
+    if (ids.length >= COMPARE_MAX) return showHistoryTreeError(t("history_select_max", { max: COMPARE_MAX }));
+    ids.push(id);
+  }
+  showHistoryTreeError(null);
+  setVeteranCompareIds(ids);
+}
+
+function renderHistorySelection() {
+  historyData.nodes.forEach((n, id) => {
+    const on = veteranCompareIds.includes(id);
+    n.el.classList.toggle("is-selected", on);
+    let check = n.el.querySelector(".history-check");
+    if (on && !check) {
+      check = svgEl("g", { class: "history-check", transform: `translate(${HISTORY_R * 0.75},${-HISTORY_R * 0.75})` });
+      check.appendChild(svgEl("circle", { r: 9 }));
+      const mark = svgEl("text", { "text-anchor": "middle", dy: "0.35em" });
+      mark.textContent = "✓";
+      check.appendChild(mark);
+      n.el.appendChild(check);
+    } else if (!on && check) check.remove();
+  });
+  const count = veteranCompareIds.filter(id => historyData.nodes.has(id)).length;
+  historyCompareButton.textContent = `${t("btn_veteran_compare_done")} (${count})`;
+  historyCompareButton.disabled = count < COMPARE_MIN;
+}
+
+historyCompareButton.addEventListener("click", () => {
+  showVeteransTab("compare");
+  renderVeteranCompare();
+});
+historySelectBox.addEventListener("change", () => historyMap.classList.toggle("select-mode", historySelectBox.checked));

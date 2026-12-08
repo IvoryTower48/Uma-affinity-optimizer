@@ -2941,3 +2941,8 @@ body[data-mode="veterans"] .hide-in-veterans { display: none !important; }
 .history-map.hide-loops .history-node.spark-match.in-loop .history-halo { fill: #fab005; opacity: 0.55; }
 .history-edge.in-loop.spark-match { stroke-width: 7; opacity: 1; }
 .history-map.hide-loops .history-edge.in-loop.spark-match { stroke-width: 1.5; opacity: 0.6; }
+/* Selezione per il confronto: spunta sul ritratto */
+.history-check circle { fill: var(--primary-fill); stroke: var(--bg); stroke-width: 2; }
+.history-check text { fill: #fff; font-size: 12px; font-weight: 700; }
+.history-map.select-mode { cursor: copy; }
+.has-focus .history-node.is-selected:not(.is-focus) { opacity: 0.6; }  /* la spunta resta leggibile */
