@@ -482,6 +482,25 @@
                  critiche; la matrice di confronto arriva nella fase 3. -->
             <div id="veterans-field" class="control-card">
               <p class="field-section-title" data-i18n="veterans_section_title">Confronto veterani</p>
+              <div class="mode-tabs" id="veterans-tabs">
+                <button type="button" class="mode-tab-button" data-veterans-tab="compare" data-i18n="veterans_tab_compare">Confronto</button>
+                <button type="button" class="mode-tab-button" data-veterans-tab="history" data-i18n="veterans_tab_history">Cronologia</button>
+              </div>
+              <div id="veterans-history-panel" hidden>
+                <div class="veteran-compare-toolbar">
+                  <input type="search" id="history-search" class="spark-search-input" list="history-names" data-i18n-placeholder="history_search_placeholder" placeholder="Cerca veterano…" autocomplete="off">
+                  <datalist id="history-names"></datalist>
+                  <button type="button" id="history-zoom-in" class="modal-button-secondary">+</button>
+                  <button type="button" id="history-zoom-out" class="modal-button-secondary">&minus;</button>
+                  <button type="button" id="history-fit" class="modal-button-secondary" data-i18n="btn_history_fit">Adatta</button>
+                  <label class="checkbox-inline">
+                    <input type="checkbox" id="history-loops" checked>
+                    <span data-i18n="history_show_loops">Colora i loop</span>
+                  </label>
+                </div>
+                <svg id="history-map" class="history-map"><g id="history-viewport"></g></svg>
+              </div>
+              <div id="veterans-compare-panel">
               <div class="white-sets">
                 <label for="white-set-select" class="group-label" data-i18n="white_sets_title">Set di white critiche</label>
                 <p class="field-intro" data-i18n="white_sets_intro"></p>
@@ -515,6 +534,7 @@
                   </label>
                 </div>
                 <div id="veteran-compare-table"></div>
+              </div>
               </div>
             </div>
           </div>

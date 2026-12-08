@@ -233,6 +233,12 @@ const I18N = {
     veteran_compare_pick_title: "Scegli da 2 a 4 veterani da confrontare",
     veteran_compare_empty: "Scegli almeno 2 veterani da confrontare.",
     compare_show_other_whites: "Mostra le altre white",
+    veterans_tab_compare: "Confronto",
+    veterans_tab_history: "Cronologia",
+    history_search_placeholder: "Cerca veterano…",
+    btn_history_fit: "Adatta",
+    history_generation: "Generazione {n}",
+    history_show_loops: "Colora i loop",
     compare_section_white_set: "White critiche · {name}",
     compare_section_white_other: "Altre white",
     compare_missing: "manca",
@@ -600,6 +606,12 @@ const I18N = {
     veteran_compare_pick_title: "Pick 2 to 4 veterans to compare",
     veteran_compare_empty: "Pick at least 2 veterans to compare.",
     compare_show_other_whites: "Show the other whites",
+    veterans_tab_compare: "Compare",
+    veterans_tab_history: "History",
+    history_search_placeholder: "Search veteran…",
+    btn_history_fit: "Fit",
+    history_generation: "Generation {n}",
+    history_show_loops: "Color the loops",
     compare_section_white_set: "Critical whites · {name}",
     compare_section_white_other: "Other whites",
     compare_missing: "missing",
@@ -5807,6 +5819,7 @@ async function enterVeteransMode() {
   await loadWhiteSets();
   if (!veteransCache.length) await loadVeterans();
   renderVeteranCompare();
+  showVeteransTab(veteransTab);
 }
 
 function compareCell(ancestors, cat, ids) {
@@ -6220,3 +6233,279 @@ affinityCheckButton.addEventListener("click", async () => {
     affinityCheckButton.textContent = t("btn_affinity_check");
   }
 });
+
+// --- Cronologia dei veterani (mappa SVG, fase 4) ---
+// Layout generico, calcolato da qualunque lista (/api/veterans/history),
+// nessuna libreria. Fasce orizzontali = generazioni (1 + generazione del
+// genitore piu' giovane), le piu' vecchie in alto. Dentro una fascia l'ordine
+// orizzontale serve solo a contenere i rami: si parte dalla data e si
+// riordina con qualche passata "baricentro" (media x di genitori, poi dei
+// figli) per ridurre gli incroci. I vicini si sfalsano su HISTORY_STAGGER
+// sotto-righe, cosi' i nomi non si sovrappongono.
+const HISTORY_COL = 64, HISTORY_SUB = 64, HISTORY_STAGGER = 3, HISTORY_GAP = 48, HISTORY_R = 24;
+const HISTORY_BAND = HISTORY_SUB * HISTORY_STAGGER + HISTORY_GAP;
+const SVG_NS = "http://www.w3.org/2000/svg";
+const historyMap = document.getElementById("history-map");
+const historyViewport = document.getElementById("history-viewport");
+const historyView = { x: 20, y: 20, k: 1 };
+let historyData = null;  // {nodes: Map id -> {v, x, y, el}, bands, width, height}
+let veteransTab = "compare";
+
+function showVeteransTab(tab) {
+  veteransTab = tab;
+  document.querySelectorAll("[data-veterans-tab]").forEach(b =>
+    b.classList.toggle("mode-tab-active", b.dataset.veteransTab === tab));
+  document.getElementById("veterans-compare-panel").hidden = tab !== "compare";
+  document.getElementById("veterans-history-panel").hidden = tab !== "history";
+  if (tab === "history" && !historyData) loadHistoryMap();
+}
+document.querySelectorAll("[data-veterans-tab]").forEach(b =>
+  b.addEventListener("click", () => showVeteransTab(b.dataset.veteransTab)));
+
+function layoutHistory(list) {
+  const vs = [...list].sort((a, b) => (a.created_at || "9").localeCompare(b.created_at || "9"));
+  const byId = new Map(vs.map(v => [v.id, { v, parents: [], children: [] }]));
+  byId.forEach(n => n.v.parents.forEach(p => {
+    if (byId.has(p)) { n.parents.push(byId.get(p)); byId.get(p).children.push(n); }
+  }));
+  const gen = n => n.gen ?? (n.gen = 1 + Math.max(0, ...n.parents.map(gen)));
+  const bands = [];
+  byId.forEach(n => (bands[gen(n) - 1] = bands[gen(n) - 1] || []).push(n));  // gia' in ordine di data
+  const loops = detectHistoryLoops(byId);
+  // Posizioni in "slot" interi (x = slot * HISTORY_COL, 0 = centro). Ogni
+  // loop ha al massimo un nodo per fascia (un percorso sale sempre di
+  // generazione), quindi puo' avere una colonna fissa: i suoi nodi la
+  // occupano in ogni fascia, gli altri riempiono gli slot liberi piu'
+  // vicini al centro, nell'ordine dato dal baricentro di genitori/figli.
+  const fill = (band, fixed) => {
+    const free = band.filter(n => !fixed.has(n)).sort((a, c) => a.key - c.key);
+    const taken = new Set(band.filter(n => fixed.has(n)).map(n => fixed.get(n)));
+    const slots = [];
+    for (let d = 0; slots.length < free.length; d++) {
+      [-d, d].forEach(sl => { if (!taken.has(sl) && !slots.includes(sl) && slots.length < free.length) slots.push(sl); });
+    }
+    slots.sort((a, c) => a - c);
+    free.forEach((n, k) => { n.slot = slots[k]; });
+    band.forEach(n => { if (fixed.has(n)) n.slot = fixed.get(n); });
+  };
+  const mean = (ns, self) => ns.length ? ns.reduce((a, m) => a + m.slot, 0) / ns.length : self.slot;
+  const passes = fixed => {
+    for (let pass = 0; pass < 6; pass++) {
+      bands.forEach(b => { b.forEach(n => { n.key = mean(n.parents, n); }); fill(b, fixed); });
+      [...bands].reverse().forEach(b => { b.forEach(n => { n.key = mean(n.children, n); }); fill(b, fixed); });
+    }
+  };
+  bands.forEach(b => b.forEach((n, k) => { n.key = k; }));
+  bands.forEach(b => fill(b, new Map()));
+  passes(new Map());
+  // Colonna di ogni loop = media dei suoi slot, la piu' vicina libera.
+  const fixed = new Map(), cols = new Set();
+  loops.forEach(({ path }) => {
+    let c = Math.round(path.reduce((a, n) => a + n.slot, 0) / path.length);
+    for (let d = 0; ; d++) {
+      const pick = [c - d, c + d].find(x => !cols.has(x));
+      if (pick !== undefined) { c = pick; break; }
+    }
+    cols.add(c);
+    path.forEach(n => fixed.set(n, c));
+  });
+  passes(fixed);
+  const all = [...byId.values()];
+  const left = Math.min(...all.map(n => n.slot));
+  bands.forEach((b, g) => b.forEach(n => {
+    n.x = (n.slot - left) * HISTORY_COL;
+    n.y = g * HISTORY_BAND + ((n.slot % HISTORY_STAGGER) + HISTORY_STAGGER) % HISTORY_STAGGER * HISTORY_SUB;
+  }));
+  return { nodes: byId, loops, bands: bands.length,
+    width: Math.max(...all.map(n => n.x)) + HISTORY_COL, height: bands.length * HISTORY_BAND };
+}
+
+// Loop individuati in automatico: il percorso genitore -> figlio piu' lungo
+// (in generazioni) tra i veterani non ancora colorati e' il loop
+// principale; si ripete sul resto finche' ci sono percorsi di almeno
+// HISTORY_LOOP_MIN veterani. Un ramo che parte da un loop gia' colorato
+// colora anche l'arco d'attacco (il nodo di partenza resta del suo loop).
+// ponytail: euristica "percorso piu' lungo", non conosce le intenzioni del
+// giocatore; se serve, loop scelti a mano con gli alberi salvati.
+const HISTORY_LOOP_MIN = 3;
+const HISTORY_LOOP_COLORS = ["#e8590c", "#1c7ed6", "#2f9e44", "#ae3ec9", "#f08c00", "#0ca678", "#e64980", "#4263eb"];
+
+function detectHistoryLoops(nodes) {
+  const order = [...nodes.values()].sort((a, b) => a.gen - b.gen);
+  const loops = [];
+  while (loops.length < HISTORY_LOOP_COLORS.length) {
+    let best = null;
+    order.forEach(n => {
+      n.len = 0;
+      if (n.loop !== undefined) return;
+      n.prev = n.parents.filter(p => p.loop === undefined).sort((a, b) => b.len - a.len)[0] || null;
+      n.len = 1 + (n.prev ? n.prev.len : 0);
+      if (!best || n.len > best.len) best = n;
+    });
+    if (!best || best.len < HISTORY_LOOP_MIN) break;
+    const path = [];
+    for (let n = best; n; n = n.prev) path.unshift(n);
+    const first = path[0];
+    const attach = first.parents.sort((a, b) => b.gen - a.gen)[0] || null;  // genitore gia' colorato
+    path.forEach(n => { n.loop = loops.length; });
+    loops.push({ path, attach });
+  }
+  return loops;
+}
+
+function svgEl(tag, attrs) {
+  const el = document.createElementNS(SVG_NS, tag);
+  Object.entries(attrs || {}).forEach(([k, val]) => el.setAttribute(k, val));
+  return el;
+}
+
+async function loadHistoryMap() {
+  const list = await fetch("/api/veterans/history").then(r => r.json());
+  historyData = layoutHistory(list);
+  historyViewport.replaceChildren();
+  const defs = svgEl("defs");
+  defs.appendChild(svgEl("clipPath", { id: "history-clip" })).appendChild(svgEl("circle", { r: HISTORY_R }));
+  historyViewport.appendChild(defs);
+  const bandsG = svgEl("g"), edges = svgEl("g"), dots = svgEl("g");
+  historyViewport.append(bandsG, edges, dots);
+  for (let g = 0; g < historyData.bands; g++) {
+    const top = g * HISTORY_BAND - HISTORY_R - HISTORY_GAP / 2;
+    bandsG.appendChild(svgEl("rect", { class: `history-band${g % 2 ? " is-odd" : ""}`,
+      x: -HISTORY_COL * 2, y: top, width: historyData.width + HISTORY_COL * 3, height: HISTORY_BAND }));
+    const label = svgEl("text", { class: "history-band-label", x: -HISTORY_COL * 2 + 8, y: top + 18 });
+    label.textContent = t("history_generation", { n: g + 1 });
+    bandsG.appendChild(label);
+  }
+  historyData.nodes.forEach(n => {
+    n.v.parents.forEach(pid => {
+      const p = historyData.nodes.get(pid);
+      if (!p) return;
+      const my = (p.y + n.y) / 2;
+      const path = svgEl("path", { class: "history-edge", d: `M${p.x},${p.y} C${p.x},${my} ${n.x},${my} ${n.x},${n.y}` });
+      path.dataset.child = n.v.id; path.dataset.parent = pid;
+      edges.appendChild(path);
+    });
+    const g = svgEl("g", { class: "history-node", transform: `translate(${n.x},${n.y})` });
+    if (n.v.deleted_at) g.classList.add("is-deleted");
+    g.dataset.id = n.v.id;
+    g.appendChild(svgEl("circle", { class: "history-dot", r: HISTORY_R }));
+    const fallback = svgEl("text", { class: "history-initials", "text-anchor": "middle", dy: "0.35em" });
+    fallback.textContent = characterInitials(n.v.character);
+    g.appendChild(fallback);
+    const base = `/api/portrait/${encodeURIComponent(n.v.character)}`;
+    const img = svgEl("image", { x: -HISTORY_R, y: -HISTORY_R, width: 2 * HISTORY_R, height: 2 * HISTORY_R, "clip-path": "url(#history-clip)", href: n.v.card_id ? `/api/portrait/card/${n.v.card_id}` : base });
+    img.addEventListener("error", () => { if (img.getAttribute("href") !== base) img.setAttribute("href", base); else img.remove(); });
+    g.appendChild(img);
+    const label = svgEl("text", { class: "history-label", "text-anchor": "middle", y: HISTORY_R + 12 });
+    label.textContent = n.v.name;
+    g.appendChild(label);
+    const tip = svgEl("title"); tip.textContent = `${n.v.name} · ${n.v.created_at || ""}`;
+    g.appendChild(tip);
+    dots.appendChild(g);
+    n.el = g;
+  });
+  historyData.loops.forEach(({ path, attach }, i) => {
+    const color = HISTORY_LOOP_COLORS[i];
+    const steps = attach ? [attach, ...path] : path;
+    path.forEach(n => { n.el.classList.add("in-loop"); n.el.style.setProperty("--loop", color); });
+    steps.slice(1).forEach((n, j) => {
+      const e = historyViewport.querySelector(`.history-edge[data-child="${CSS.escape(n.v.id)}"][data-parent="${CSS.escape(steps[j].v.id)}"]`);
+      if (e) { e.classList.add("in-loop"); e.style.setProperty("--loop", color); edges.appendChild(e); }  // sopra gli altri archi
+    });
+  });
+  document.getElementById("history-names").replaceChildren(...[...historyData.nodes.values()]
+    .filter(n => !n.v.deleted_at).map(n => Object.assign(document.createElement("option"), { value: n.v.name })));
+  fitHistory();
+}
+
+function applyHistoryView() {
+  historyViewport.setAttribute("transform", `translate(${historyView.x},${historyView.y}) scale(${historyView.k})`);
+}
+
+function fitHistory() {
+  // Stesso riquadro delle fasce disegnate in loadHistoryMap.
+  const box = historyMap.getBoundingClientRect();
+  const x0 = -HISTORY_COL * 2, y0 = -HISTORY_R - HISTORY_GAP / 2;
+  const w = historyData.width + HISTORY_COL * 3, h = historyData.height;
+  historyView.k = Math.min(box.width / w, box.height / h, 1.5);
+  historyView.x = -x0 * historyView.k + (box.width - w * historyView.k) / 2;
+  historyView.y = -y0 * historyView.k;
+  applyHistoryView();
+}
+
+function zoomHistory(factor, cx, cy) {
+  const k = Math.min(4, Math.max(0.05, historyView.k * factor));
+  historyView.x = cx - (cx - historyView.x) * k / historyView.k;
+  historyView.y = cy - (cy - historyView.y) * k / historyView.k;
+  historyView.k = k;
+  applyHistoryView();
+}
+
+function centerHistoryOn(n) {
+  const box = historyMap.getBoundingClientRect();
+  historyView.k = Math.max(historyView.k, 1);
+  historyView.x = box.width / 2 - n.x * historyView.k;
+  historyView.y = box.height / 2 - n.y * historyView.k;
+  applyHistoryView();
+}
+
+// Evidenzia l'albero (antenati) di un veterano; null = nessuna evidenza.
+function highlightHistory(id) {
+  const keep = new Set();
+  const stack = id ? [id] : [];
+  while (stack.length) {
+    const cur = stack.pop();
+    if (keep.has(cur)) continue;
+    keep.add(cur);
+    (historyData.nodes.get(cur)?.v.parents || []).forEach(p => p && stack.push(p));
+  }
+  historyMap.classList.toggle("has-focus", !!id);
+  historyData.nodes.forEach((n, nid) => n.el.classList.toggle("is-focus", keep.has(nid)));
+  historyViewport.querySelectorAll(".history-edge").forEach(e =>
+    e.classList.toggle("is-focus", keep.has(e.dataset.child) && keep.has(e.dataset.parent)));
+}
+
+historyMap.addEventListener("wheel", e => {
+  e.preventDefault();
+  const box = historyMap.getBoundingClientRect();
+  zoomHistory(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX - box.left, e.clientY - box.top);
+}, { passive: false });
+
+// Trascinamento: oltre 4 px non e' un clic.
+let historyDrag = null;
+historyMap.addEventListener("pointerdown", e => {
+  historyDrag = { sx: e.clientX, sy: e.clientY, x: historyView.x, y: historyView.y, moved: false };
+  historyMap.setPointerCapture(e.pointerId);
+});
+historyMap.addEventListener("pointermove", e => {
+  if (!historyDrag) return;
+  const dx = e.clientX - historyDrag.sx, dy = e.clientY - historyDrag.sy;
+  if (Math.abs(dx) + Math.abs(dy) > 4) historyDrag.moved = true;
+  if (!historyDrag.moved) return;
+  historyView.x = historyDrag.x + dx; historyView.y = historyDrag.y + dy;
+  applyHistoryView();
+});
+historyMap.addEventListener("pointerup", e => {
+  const drag = historyDrag; historyDrag = null;
+  if (!drag || drag.moved) return;
+  const node = document.elementsFromPoint(e.clientX, e.clientY).find(el => el.closest?.(".history-node"))?.closest(".history-node");
+  highlightHistory(node ? node.dataset.id : null);
+});
+
+document.getElementById("history-zoom-in").addEventListener("click", () => {
+  const b = historyMap.getBoundingClientRect(); zoomHistory(1.3, b.width / 2, b.height / 2);
+});
+document.getElementById("history-zoom-out").addEventListener("click", () => {
+  const b = historyMap.getBoundingClientRect(); zoomHistory(1 / 1.3, b.width / 2, b.height / 2);
+});
+document.getElementById("history-fit").addEventListener("click", () => historyData && fitHistory());
+document.getElementById("history-search").addEventListener("change", e => {
+  const q = e.target.value.trim().toLowerCase();
+  const n = historyData && [...historyData.nodes.values()].find(n => !n.v.deleted_at && n.v.name.toLowerCase() === q)
+    || historyData && [...historyData.nodes.values()].find(n => n.v.name.toLowerCase().includes(q));
+  if (!q || !n) return;
+  centerHistoryOn(n);
+  highlightHistory(n.v.id);
+});
+document.getElementById("history-loops").addEventListener("change", e =>
+  historyMap.classList.toggle("hide-loops", !e.target.checked));

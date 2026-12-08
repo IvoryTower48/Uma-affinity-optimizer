@@ -2885,3 +2885,35 @@ body[data-mode="veterans"] .hide-in-veterans { display: none !important; }
   font-weight: 600;
 }
 .veteran-compare-cell.is-missing { color: var(--danger-text); }
+
+/* Cronologia dei veterani: mappa SVG con zoom/trascinamento */
+#veterans-tabs { margin-bottom: var(--space-3); }
+#veterans-history-panel { display: flex; flex-direction: column; gap: var(--space-2); }
+#veterans-history-panel[hidden] { display: none; }
+.history-map {
+  width: 100%;
+  height: 70vh;
+  background: var(--bg-sunken);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.history-edge { fill: none; stroke: var(--border-strong, var(--text-muted)); stroke-width: 1.5; opacity: 0.6; }
+.history-dot { fill: var(--bg); stroke: var(--border); stroke-width: 2; }
+.history-initials { font-size: 12px; fill: var(--text-muted); }
+.history-label { font-size: 9px; fill: var(--text); }
+.history-node { cursor: pointer; }
+.history-node.is-deleted { filter: grayscale(1); opacity: 0.45; }
+.has-focus .history-node:not(.is-focus),
+.has-focus .history-edge:not(.is-focus) { opacity: 0.12; }
+.has-focus .history-edge.is-focus { stroke: var(--primary-fill); stroke-width: 3; opacity: 1; }
+.has-focus .history-node.is-focus .history-dot { stroke: var(--primary-fill); }
+.history-band { fill: transparent; }
+.history-band.is-odd { fill: var(--primary-soft-bg); opacity: 0.55; }
+.history-band-label { font-size: 14px; font-weight: 600; fill: var(--text-muted); }
+.history-edge.in-loop { stroke: var(--loop); stroke-width: 3; opacity: 0.9; }
+.history-node.in-loop .history-dot { stroke: var(--loop); stroke-width: 4; }
+.history-map.hide-loops .history-edge.in-loop { stroke: var(--border-strong, var(--text-muted)); stroke-width: 1.5; opacity: 0.6; }
+.history-map.hide-loops .history-node.in-loop .history-dot { stroke: var(--border); stroke-width: 2; }
