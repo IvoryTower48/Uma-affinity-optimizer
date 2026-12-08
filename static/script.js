@@ -245,6 +245,15 @@ const I18N = {
     history_select_title: "Clic = aggiungi/togli dal confronto (senza la spunta: doppio clic)",
     history_select_max: "Al massimo {max} veterani nel confronto.",
     history_select_deleted: "Un veterano cancellato non si può confrontare.",
+    history_purge_mode: "Modalità eliminazione",
+    history_purge_title: "Clic = segna/togli i veterani da eliminare definitivamente",
+    btn_history_purge: "Elimina definitivamente",
+    history_purge_confirm: "Eliminare DEFINITIVAMENTE {n} veterani?\n\n{names}\n\nNon si può annullare: spariscono anche dalla cronologia e i loro figli vedranno quel genitore come fuori account.",
+    btn_history_prune: "Pulisci cancellati",
+    history_prune_title: "Rimuove i veterani cancellati che non hanno nessun discendente vivo",
+    history_prune_none: "Nessun veterano cancellato da rimuovere: tutti hanno discendenti vivi.",
+    history_prune_confirm: "Rimuovere DEFINITIVAMENTE {n} veterani cancellati senza discendenti vivi?\n\n{names}\n\nNon si può annullare.",
+    history_purge_done: "{n} veterani eliminati.",
     history_filter_count: "{n} veterani con queste spark",
     history_tree_name_prompt: "Nome dell'albero:",
     history_tree_name_empty: "Il nome dell'albero non può essere vuoto.",
@@ -635,6 +644,15 @@ const I18N = {
     history_select_title: "Click = add/remove from the comparison (without this box: double click)",
     history_select_max: "At most {max} veterans in the comparison.",
     history_select_deleted: "A deleted veteran cannot be compared.",
+    history_purge_mode: "Removal mode",
+    history_purge_title: "Click = mark/unmark veterans to remove permanently",
+    btn_history_purge: "Remove permanently",
+    history_purge_confirm: "PERMANENTLY remove {n} veterans?\n\n{names}\n\nThis cannot be undone: they also disappear from the history and their children will see that parent as outside the account.",
+    btn_history_prune: "Clean up deleted",
+    history_prune_title: "Removes deleted veterans that have no living descendant",
+    history_prune_none: "No deleted veteran to remove: all have living descendants.",
+    history_prune_confirm: "PERMANENTLY remove {n} deleted veterans with no living descendants?\n\n{names}\n\nThis cannot be undone.",
+    history_purge_done: "{n} veterans removed.",
     history_filter_count: "{n} veterans with these sparks",
     history_tree_name_prompt: "Tree name:",
     history_tree_name_empty: "The tree name cannot be empty.",
@@ -6460,6 +6478,7 @@ async function loadHistoryMap() {
   populateHistoryFilterSparks();
   applyHistoryFilters();
   renderHistorySelection();
+  renderHistoryPurge();
   document.getElementById("history-names").replaceChildren(...[...historyData.nodes.values()]
     .filter(n => !n.v.deleted_at).map(n => Object.assign(document.createElement("option"), { value: n.v.name })));
   fitHistory();
@@ -6552,6 +6571,7 @@ historyMap.addEventListener("pointerup", e => {
   const node = document.elementsFromPoint(e.clientX, e.clientY).find(el => el.closest?.(".history-node"))?.closest(".history-node");
   const id = node ? node.dataset.id : null;
   if (id && historySelectBox.checked) return toggleHistorySelection(id);
+  if (id && historyPurgeBox.checked) return toggleHistoryPurge(id);
   const last = historyLastClick;
   if (id && last.id === id && e.timeStamp - last.at < 400) {
     historyLastClick = { id: null, at: 0, focusBefore: null };
@@ -6741,4 +6761,66 @@ historyCompareButton.addEventListener("click", () => {
   showVeteransTab("compare");
   renderVeteranCompare();
 });
-historySelectBox.addEventListener("change", () => historyMap.classList.toggle("select-mode", historySelectBox.checked));
+historySelectBox.addEventListener("change", () => {
+  if (historySelectBox.checked) historyPurgeBox.checked = false;
+  historyMap.classList.toggle("select-mode", historySelectBox.checked);
+  historyMap.classList.remove("purge-mode");
+});
+
+// --- Cancellazione completa e pruning (2026-12-08) ---
+// "Modalita' eliminazione": il clic segna/toglie (vivi o cancellati, nessun
+// limite), "Elimina definitivamente (N)" chiede conferma con i nomi e
+// chiama /api/veterans/purge. "Pulisci cancellati" = anteprima (GET
+// /api/veterans/prune) + conferma + POST (che ricalcola lato server).
+const historyPurgeBox = document.getElementById("history-purge-mode");
+const historyPurgeButton = document.getElementById("history-purge");
+const historyPurgeIds = new Set();
+
+function toggleHistoryPurge(id) {
+  if (!historyPurgeIds.delete(id)) historyPurgeIds.add(id);
+  renderHistoryPurge();
+}
+
+function renderHistoryPurge() {
+  historyData.nodes.forEach((n, id) => n.el.classList.toggle("is-purge", historyPurgeIds.has(id)));
+  historyPurgeButton.textContent = `${t("btn_history_purge")} (${historyPurgeIds.size})`;
+  historyPurgeButton.disabled = historyPurgeIds.size === 0;
+}
+
+const historyNamesList = vs => vs.slice(0, 15).map(v => `• ${v.name}`).join("\n") + (vs.length > 15 ? `\n… (+${vs.length - 15})` : "");
+
+async function reloadHistoryAfterPurge(purged) {
+  historyPurgeIds.clear();
+  historyFocus = null;
+  historyMap.classList.remove("has-focus");
+  await loadVeterans();
+  const alive = new Set(veteransCache.map(v => v.id));
+  setVeteranCompareIds(veteranCompareIds.filter(id => alive.has(id)));
+  await loadHistoryMap();
+  highlightHistory(null);
+  showHistoryTreeError(t("history_purge_done", { n: purged }));
+}
+
+historyPurgeBox.addEventListener("change", () => {
+  if (historyPurgeBox.checked) historySelectBox.checked = false;
+  historyMap.classList.toggle("purge-mode", historyPurgeBox.checked);
+  historyMap.classList.remove("select-mode");
+});
+
+historyPurgeButton.addEventListener("click", async () => {
+  const vs = [...historyPurgeIds].map(id => historyData.nodes.get(id).v);
+  if (!vs.length || !confirm(t("history_purge_confirm", { n: vs.length, names: historyNamesList(vs) }))) return;
+  const data = await fetch("/api/veterans/purge", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ ids: vs.map(v => v.id) }),
+  }).then(r => r.json());
+  await reloadHistoryAfterPurge(data.purged);
+});
+
+document.getElementById("history-prune").addEventListener("click", async () => {
+  const preview = await fetch("/api/veterans/prune").then(r => r.json());
+  if (!preview.count) return showHistoryTreeError(t("history_prune_none"));
+  if (!confirm(t("history_prune_confirm", { n: preview.count, names: historyNamesList(preview.veterans) }))) return;
+  const data = await fetch("/api/veterans/prune", { method: "POST" }).then(r => r.json());
+  await reloadHistoryAfterPurge(data.purged);
+});

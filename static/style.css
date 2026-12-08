@@ -2946,3 +2946,7 @@ body[data-mode="veterans"] .hide-in-veterans { display: none !important; }
 .history-check text { fill: #fff; font-size: 12px; font-weight: 700; }
 .history-map.select-mode { cursor: copy; }
 .has-focus .history-node.is-selected:not(.is-focus) { opacity: 0.6; }  /* la spunta resta leggibile */
+/* Eliminazione definitiva: veterani segnati con bordo rosso tratteggiato */
+.history-map.purge-mode { cursor: crosshair; }
+.history-map .history-node.is-purge .history-dot { stroke: var(--danger-text); stroke-width: 5; stroke-dasharray: 6 4; }
+.history-node.is-purge image { opacity: 0.5; }
