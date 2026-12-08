@@ -503,6 +503,22 @@
                   </label>
                   <button type="button" id="history-save-tree" class="modal-button-secondary" data-i18n="btn_history_save_tree" disabled>Salva albero</button>
                 </div>
+                <!-- Filtri spark sulla mappa (2026-12-08): come il popup veterani,
+                     ma conta solo il veterano (i genitori si vedono sulla mappa). -->
+                <div class="veteran-filter-add">
+                  <select id="history-filter-category">
+                    <option value="blue" data-i18n="veteran_sparks_blue">Blu</option>
+                    <option value="pink" data-i18n="veteran_sparks_pink">Rosa</option>
+                    <option value="green" data-i18n="veteran_sparks_green">Verde</option>
+                    <option value="white" data-i18n="veteran_filter_cat_white">Bianca (abilità/gara)</option>
+                  </select>
+                  <input type="search" id="history-filter-search" class="spark-search-input" data-i18n-placeholder="spark_search_placeholder" placeholder="Cerca spark…" autocomplete="off">
+                  <select id="history-filter-spark"></select>
+                  <select id="history-filter-stars"></select>
+                  <button type="button" id="history-filter-add" class="modal-button-secondary" data-i18n="btn_veteran_filter_add">Aggiungi filtro</button>
+                  <span id="history-filter-count" class="veteran-info-line"></span>
+                </div>
+                <div id="history-filter-list" class="ace-slot-sparks"></div>
                 <div id="history-trees" class="history-trees"></div>
                 <p id="history-tree-error" class="warning" hidden></p>
                 <svg id="history-map" class="history-map"><g id="history-viewport"></g></svg>

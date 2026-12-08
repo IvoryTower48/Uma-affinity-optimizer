@@ -241,6 +241,7 @@ const I18N = {
     history_show_loops: "Colora i loop",
     btn_history_save_tree: "Salva albero",
     history_show_descendants: "Mostra anche i discendenti",
+    history_filter_count: "{n} veterani con queste spark",
     history_tree_name_prompt: "Nome dell'albero:",
     history_tree_name_empty: "Il nome dell'albero non può essere vuoto.",
     history_tree_name_taken: "Esiste già un albero con questo nome.",
@@ -626,6 +627,7 @@ const I18N = {
     history_show_loops: "Color the loops",
     btn_history_save_tree: "Save tree",
     history_show_descendants: "Also show descendants",
+    history_filter_count: "{n} veterans with these sparks",
     history_tree_name_prompt: "Tree name:",
     history_tree_name_empty: "The tree name cannot be empty.",
     history_tree_name_taken: "A tree with this name already exists.",
@@ -5448,8 +5450,8 @@ function veteranSparkStars(veteran, filter) {
     .filter(s => s.key === filter.key).reduce((acc, s) => acc + s.stars, 0), 0);
 }
 
-function veteranMatchesFilters(veteran) {
-  return veteranFilters.every(f => veteranSparkStars(veteran, f) >= f.minStars);
+function veteranMatchesFilters(veteran, filters = veteranFilters) {
+  return filters.every(f => veteranSparkStars(veteran, f) >= f.minStars);
 }
 
 // Spark proponibili = quelle presenti davvero tra veterani e loro genitori.
@@ -5461,9 +5463,9 @@ const SPARK_GAME_ORDER = {
   blue: ["1", "2", "3", "4", "5"],
 };
 
-function veteranSparkOptions(category) {
+function veteranSparkOptions(category, list = veteransCache) {
   const byKey = new Map();
-  veteransCache.forEach(v => [v, v.parent1, v.parent2].forEach(h =>
+  list.forEach(v => [v, v.parent1, v.parent2].forEach(h =>
     entitySparks(h, category).forEach(s => byKey.set(s.key, s.name_en))));
   const order = SPARK_GAME_ORDER[category];
   if (!order) return [...byKey].sort((a, b) => a[1].localeCompare(b[1]));
@@ -6025,8 +6027,8 @@ function buildSparkFilterChip(f, wholeKey, onRemove) {
   const chip = document.createElement("span");
   chip.className = "ace-slot-spark-chip";
   chip.dataset.cat = f.category;
-  const scope = t(f.scope === "whole" ? wholeKey : "veteran_filter_scope_parent");
-  chip.textContent = `${f.name} ≥ ${f.minStars}★ · ${scope} `;
+  const scope = wholeKey ? ` · ${t(f.scope === "whole" ? wholeKey : "veteran_filter_scope_parent")}` : "";
+  chip.textContent = `${f.name} ≥ ${f.minStars}★${scope} `;
   const removeBtn = document.createElement("button");
   removeBtn.type = "button";
   removeBtn.title = t("ace_slot_spark_remove_title");
@@ -6095,7 +6097,7 @@ function renderVeteranImportList() {
   renderVeteranFilterList();
   veteranImportListEl.innerHTML = "";
   const available = veteransCache.filter(veteranPassesGlobalFilter);
-  const shown = sortVeterans(available.filter(veteranMatchesFilters), veteranPickerSort.value);
+  const shown = sortVeterans(available.filter(v => veteranMatchesFilters(v)), veteranPickerSort.value);
   veteranPickerCount.textContent = t("veteran_picker_count", { shown: shown.length, total: available.length });
   if (shown.length === 0) {
     const p = document.createElement("p");
@@ -6414,6 +6416,7 @@ async function loadHistoryMap() {
     const g = svgEl("g", { class: "history-node", transform: `translate(${n.x},${n.y})` });
     if (n.v.deleted_at) g.classList.add("is-deleted");
     g.dataset.id = n.v.id;
+    g.appendChild(svgEl("circle", { class: "history-halo", r: HISTORY_R + 12 }));  // filtri spark
     g.appendChild(svgEl("circle", { class: "history-dot", r: HISTORY_R }));
     const fallback = svgEl("text", { class: "history-initials", "text-anchor": "middle", dy: "0.35em" });
     fallback.textContent = characterInitials(n.v.character);
@@ -6441,6 +6444,8 @@ async function loadHistoryMap() {
   });
   historyTrees = await fetch("/api/history_trees").then(r => r.json()).catch(() => []);
   renderHistoryTrees();
+  populateHistoryFilterSparks();
+  applyHistoryFilters();
   document.getElementById("history-names").replaceChildren(...[...historyData.nodes.values()]
     .filter(n => !n.v.deleted_at).map(n => Object.assign(document.createElement("option"), { value: n.v.name })));
   fitHistory();
@@ -6580,7 +6585,7 @@ function renderHistoryTrees() {
     rings.set(id, [...(rings.get(id) || []), tr.color])));
   rings.forEach((colors, id) => colors.forEach((color, i) => {
     const ring = svgEl("circle", { class: "history-ring", r: HISTORY_R + 5 + i * 5, stroke: color });
-    historyData.nodes.get(id).el.prepend(ring);
+    historyData.nodes.get(id).el.querySelector(".history-halo").after(ring);  // sopra l'alone
   }));
   const bar = document.getElementById("history-trees");
   bar.replaceChildren(...historyTrees.map((tr, i) => {
@@ -6620,3 +6625,50 @@ historySaveTreeButton.addEventListener("click", () => {
 
 const historyDescendantsBox = document.getElementById("history-descendants");
 historyDescendantsBox.addEventListener("change", () => historyData && highlightHistory(historyFocus));
+
+// --- Filtri spark sulla mappa (2026-12-08) ---
+// Stesso costruttore del popup, stato separato; conta solo il veterano
+// (scope "parent" fisso: i genitori si vedono gia' sulla mappa), cancellati
+// compresi. Chi passa ha un alone; se sta in un loop anche sfondo col colore
+// del loop, e gli archi del loop tra due veterani che passano si ispessiscono:
+// si vede dove la spark resta lungo il loop e dove si perde.
+const historyFilters = [];
+const historyFilterCategory = document.getElementById("history-filter-category");
+const historyFilterSearch = document.getElementById("history-filter-search");
+const historyFilterSpark = document.getElementById("history-filter-spark");
+const historyFilterStars = document.getElementById("history-filter-stars");
+
+function populateHistoryFilterSparks() {
+  const list = historyData ? [...historyData.nodes.values()].map(n => n.v) : [];
+  fillSparkSelect(historyFilterSpark, veteranSparkOptions(historyFilterCategory.value, list),
+    t("opt_spark_picker_placeholder"), historyFilterSearch.value);
+}
+
+function applyHistoryFilters() {
+  const list = document.getElementById("history-filter-list");
+  list.replaceChildren(...historyFilters.map((f, i) => buildSparkFilterChip(f, null, () => {
+    historyFilters.splice(i, 1);
+    applyHistoryFilters();
+  })));
+  const on = historyFilters.length > 0;
+  const match = new Set();
+  if (historyData) historyData.nodes.forEach((n, id) => {
+    const ok = on && veteranMatchesFilters(n.v, historyFilters);
+    if (ok) match.add(id);
+    n.el.classList.toggle("spark-match", ok);
+  });
+  historyViewport.querySelectorAll(".history-edge.in-loop").forEach(e =>
+    e.classList.toggle("spark-match", match.has(e.dataset.child) && match.has(e.dataset.parent)));
+  document.getElementById("history-filter-count").textContent = on ? t("history_filter_count", { n: match.size }) : "";
+}
+
+historyFilterCategory.addEventListener("change", populateHistoryFilterSparks);
+historyFilterSearch.addEventListener("input", populateHistoryFilterSparks);
+document.getElementById("history-filter-add").addEventListener("click", () => {
+  const key = historyFilterSpark.value;
+  if (!key) return;
+  historyFilters.push({ category: historyFilterCategory.value, key, scope: "parent",
+    name: historyFilterSpark.selectedOptions[0].textContent, minStars: Number(historyFilterStars.value) });
+  applyHistoryFilters();
+});
+populateStarsSelect(historyFilterStars, "parent");

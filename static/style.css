@@ -2933,3 +2933,11 @@ body[data-mode="veterans"] .hide-in-veterans { display: none !important; }
 .history-tree-open { background: none; border: none; color: var(--text); cursor: pointer; font: inherit; }
 .history-tree-open:hover:not(:disabled) { color: var(--primary-text); }
 .history-tree-open:disabled { color: var(--text-muted); text-decoration: line-through; cursor: default; }
+/* Filtri spark sulla mappa: alone su chi passa; nei loop sfondo del colore
+   del loop e arco del loop ispessito tra due veterani che passano. */
+.history-halo { display: none; fill: #fab005; opacity: 0.55; }
+.history-node.spark-match .history-halo { display: inline; }
+.history-node.spark-match.in-loop .history-halo { fill: var(--loop); opacity: 0.85; }
+.history-map.hide-loops .history-node.spark-match.in-loop .history-halo { fill: #fab005; opacity: 0.55; }
+.history-edge.in-loop.spark-match { stroke-width: 7; opacity: 1; }
+.history-map.hide-loops .history-edge.in-loop.spark-match { stroke-width: 1.5; opacity: 0.6; }

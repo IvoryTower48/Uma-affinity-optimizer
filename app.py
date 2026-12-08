@@ -1439,8 +1439,9 @@ if __name__ == "__main__":
     # il server deve gia' essere in ascolto quando il browser prova a
     # connettersi. Fallisce in silenzio se non c'e' un browser disponibile
     # (es. ambiente headless): non deve mai impedire l'avvio del server.
+    port = int(os.environ.get("PORT", 5000))  # PORT: server di sviluppo su porta diversa
     if not _cli_args.no_browser:
-        threading.Timer(1.0, lambda: webbrowser.open("http://127.0.0.1:5000")).start()
+        threading.Timer(1.0, lambda: webbrowser.open(f"http://127.0.0.1:{port}")).start()
     # Watchdog di chiusura SEMPRE attivo (non solo quando apriamo noi il
     # browser): innocuo se nessuna scheda si connette mai a /api/heartbeat
     # (ever_connected resta False, non scatta mai). Se una scheda si
@@ -1453,4 +1454,4 @@ if __name__ == "__main__":
     # threaded=True: la connessione SSE di /api/heartbeat resta aperta per
     # tutta la vita della scheda -- senza thread multipli bloccherebbe ogni
     # altra richiesta (server di sviluppo Werkzeug, un thread per richiesta).
-    app.run(port=5000, threaded=True)
+    app.run(port=port, threaded=True)
