@@ -47,3 +47,5 @@ design/
 # Set di white critiche creati dall utente (i predefiniti sono
 # data/critical_white_presets.json, nel repository)
 data/critical_white_sets.json
+# Alberi salvati della cronologia veterani (personale)
+data/history_trees.json

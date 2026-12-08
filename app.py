@@ -391,6 +391,27 @@ def api_white_sets():
                     "sets": data_updater.get_data_json(DATA_DIR, WHITE_SETS_FILE, [])})
 
 
+# Alberi salvati della cronologia (2026-12-08): file personale gitignored.
+# Un albero e' il veterano finale (root) + i suoi antenati, ricalcolati al
+# volo dalla genealogia: si salva solo root, nome, colore, acceso/spento.
+HISTORY_TREES_FILE = "history_trees.json"
+
+
+@app.route("/api/history_trees", methods=["GET", "PUT"])
+def api_history_trees():
+    """GET = [{name, root, color, on}]; PUT {trees: [...]} = lista intera."""
+    if request.method == "PUT":
+        trees = (request.get_json(silent=True) or {}).get("trees")
+        if not isinstance(trees, list) or not all(
+                isinstance(x, dict) and str(x.get("name", "")).strip() and x.get("root") for x in trees):
+            return jsonify({"error": "Alberi non validi."}), 400
+        trees = [{"name": str(x["name"]).strip(), "root": str(x["root"]),
+                  "color": str(x.get("color") or "#e8590c"), "on": bool(x.get("on", True))} for x in trees]
+        with open(os.path.join(DATA_DIR, HISTORY_TREES_FILE), "w", encoding="utf-8") as f:
+            json.dump(trees, f, ensure_ascii=False, indent=2)
+    return jsonify(data_updater.get_data_json(DATA_DIR, HISTORY_TREES_FILE, []))
+
+
 @app.route("/api/veterans/<veteran_id>/name", methods=["PUT"])
 def api_veteran_rename(veteran_id):
     """Rinomina un veterano (vedi veterans.rename_veteran) -- distingue le

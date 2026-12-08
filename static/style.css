@@ -2917,3 +2917,19 @@ body[data-mode="veterans"] .hide-in-veterans { display: none !important; }
 .history-node.in-loop .history-dot { stroke: var(--loop); stroke-width: 4; }
 .history-map.hide-loops .history-edge.in-loop { stroke: var(--border-strong, var(--text-muted)); stroke-width: 1.5; opacity: 0.6; }
 .history-map.hide-loops .history-node.in-loop .history-dot { stroke: var(--border); stroke-width: 2; }
+.history-ring { fill: none; stroke-width: 3; }
+.history-trees { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.history-tree-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1, 0.25rem);
+  padding: 0.15rem var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-sunken);
+  font-size: var(--fs-sm);
+}
+.history-tree-chip input[type="color"] { width: 1.5rem; height: 1.25rem; padding: 0; border: none; background: none; }
+.history-tree-open { background: none; border: none; color: var(--text); cursor: pointer; font: inherit; }
+.history-tree-open:hover:not(:disabled) { color: var(--primary-text); }
+.history-tree-open:disabled { color: var(--text-muted); text-decoration: line-through; cursor: default; }

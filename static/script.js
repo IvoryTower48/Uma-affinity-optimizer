@@ -239,6 +239,17 @@ const I18N = {
     btn_history_fit: "Adatta",
     history_generation: "Generazione {n}",
     history_show_loops: "Colora i loop",
+    btn_history_save_tree: "Salva albero",
+    history_tree_name_prompt: "Nome dell'albero:",
+    history_tree_name_empty: "Il nome dell'albero non può essere vuoto.",
+    history_tree_name_taken: "Esiste già un albero con questo nome.",
+    history_tree_delete_confirm: "Eliminare l'albero {name}?",
+    history_tree_missing: "veterano non più presente",
+    history_tree_save_error: "Salvataggio degli alberi non riuscito: {error}",
+    history_tree_toggle: "Mostra sulla mappa",
+    history_tree_color: "Colore",
+    history_tree_open: "Apri: centra ed evidenzia",
+    history_tree_delete: "Elimina albero",
     compare_section_white_set: "White critiche · {name}",
     compare_section_white_other: "Altre white",
     compare_missing: "manca",
@@ -612,6 +623,17 @@ const I18N = {
     btn_history_fit: "Fit",
     history_generation: "Generation {n}",
     history_show_loops: "Color the loops",
+    btn_history_save_tree: "Save tree",
+    history_tree_name_prompt: "Tree name:",
+    history_tree_name_empty: "The tree name cannot be empty.",
+    history_tree_name_taken: "A tree with this name already exists.",
+    history_tree_delete_confirm: "Delete the tree {name}?",
+    history_tree_missing: "veteran no longer present",
+    history_tree_save_error: "Saving the trees failed: {error}",
+    history_tree_toggle: "Show on the map",
+    history_tree_color: "Color",
+    history_tree_open: "Open: center and highlight",
+    history_tree_delete: "Delete tree",
     compare_section_white_set: "Critical whites · {name}",
     compare_section_white_other: "Other whites",
     compare_missing: "missing",
@@ -6250,6 +6272,8 @@ const historyViewport = document.getElementById("history-viewport");
 const historyView = { x: 20, y: 20, k: 1 };
 let historyData = null;  // {nodes: Map id -> {v, x, y, el}, bands, width, height}
 let veteransTab = "compare";
+let historyFocus = null;  // veterano evidenziato (radice dell'albero da salvare)
+let historyTrees = [];    // [{name, root, color, on}], /api/history_trees
 
 function showVeteransTab(tab) {
   veteransTab = tab;
@@ -6413,6 +6437,8 @@ async function loadHistoryMap() {
       if (e) { e.classList.add("in-loop"); e.style.setProperty("--loop", color); edges.appendChild(e); }  // sopra gli altri archi
     });
   });
+  historyTrees = await fetch("/api/history_trees").then(r => r.json()).catch(() => []);
+  renderHistoryTrees();
   document.getElementById("history-names").replaceChildren(...[...historyData.nodes.values()]
     .filter(n => !n.v.deleted_at).map(n => Object.assign(document.createElement("option"), { value: n.v.name })));
   fitHistory();
@@ -6450,15 +6476,22 @@ function centerHistoryOn(n) {
 }
 
 // Evidenzia l'albero (antenati) di un veterano; null = nessuna evidenza.
-function highlightHistory(id) {
+function historyAncestors(id) {
   const keep = new Set();
   const stack = id ? [id] : [];
   while (stack.length) {
     const cur = stack.pop();
-    if (keep.has(cur)) continue;
+    if (keep.has(cur) || !historyData.nodes.has(cur)) continue;
     keep.add(cur);
-    (historyData.nodes.get(cur)?.v.parents || []).forEach(p => p && stack.push(p));
+    historyData.nodes.get(cur).v.parents.forEach(p => p && stack.push(p));
   }
+  return keep;
+}
+
+function highlightHistory(id) {
+  historyFocus = id;
+  historySaveTreeButton.disabled = !id;
+  const keep = historyAncestors(id);
   historyMap.classList.toggle("has-focus", !!id);
   historyData.nodes.forEach((n, nid) => n.el.classList.toggle("is-focus", keep.has(nid)));
   historyViewport.querySelectorAll(".history-edge").forEach(e =>
@@ -6509,3 +6542,73 @@ document.getElementById("history-search").addEventListener("change", e => {
 });
 document.getElementById("history-loops").addEventListener("change", e =>
   historyMap.classList.toggle("hide-loops", !e.target.checked));
+
+// --- Alberi salvati: radice + antenati (ricalcolati), anelli colorati ---
+// Piu' alberi accesi sullo stesso veterano = anelli concentrici (fonte
+// comune a piu' loop).
+const historySaveTreeButton = document.getElementById("history-save-tree");
+const historyTreeError = document.getElementById("history-tree-error");
+
+function showHistoryTreeError(msg) {
+  historyTreeError.textContent = msg || "";
+  historyTreeError.hidden = !msg;
+}
+
+async function saveHistoryTrees() {
+  renderHistoryTrees();
+  try {
+    const resp = await fetch("/api/history_trees", {
+      method: "PUT", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ trees: historyTrees }),
+    });
+    const data = await resp.json();
+    if (!resp.ok) throw new Error(data.error || resp.status);
+  } catch (err) {
+    showHistoryTreeError(t("history_tree_save_error", { error: err.message }));
+  }
+}
+
+function renderHistoryTrees() {
+  historyViewport.querySelectorAll(".history-ring").forEach(r => r.remove());
+  const rings = new Map();  // id veterano -> colori degli alberi accesi
+  historyTrees.filter(tr => tr.on).forEach(tr => historyAncestors(tr.root).forEach(id =>
+    rings.set(id, [...(rings.get(id) || []), tr.color])));
+  rings.forEach((colors, id) => colors.forEach((color, i) => {
+    const ring = svgEl("circle", { class: "history-ring", r: HISTORY_R + 5 + i * 5, stroke: color });
+    historyData.nodes.get(id).el.prepend(ring);
+  }));
+  const bar = document.getElementById("history-trees");
+  bar.replaceChildren(...historyTrees.map((tr, i) => {
+    const chip = document.createElement("span");
+    chip.className = "history-tree-chip";
+    const on = Object.assign(document.createElement("input"), { type: "checkbox", checked: tr.on, title: t("history_tree_toggle") });
+    on.addEventListener("change", () => { tr.on = on.checked; saveHistoryTrees(); });
+    const color = Object.assign(document.createElement("input"), { type: "color", value: tr.color, title: t("history_tree_color") });
+    color.addEventListener("change", () => { tr.color = color.value; saveHistoryTrees(); });
+    const open = Object.assign(document.createElement("button"), { type: "button", className: "history-tree-open", textContent: tr.name });
+    const root = historyData.nodes.get(tr.root);
+    open.title = root ? t("history_tree_open") : t("history_tree_missing");
+    open.disabled = !root;
+    open.addEventListener("click", () => { centerHistoryOn(root); highlightHistory(tr.root); });
+    const del = Object.assign(document.createElement("button"), { type: "button", className: "history-tree-open", textContent: "×", title: t("history_tree_delete") });
+    del.addEventListener("click", () => {
+      if (!confirm(t("history_tree_delete_confirm", { name: tr.name }))) return;
+      historyTrees.splice(i, 1);
+      saveHistoryTrees();
+    });
+    chip.append(on, color, open, del);
+    return chip;
+  }));
+}
+
+historySaveTreeButton.addEventListener("click", () => {
+  if (!historyFocus) return;
+  const name = prompt(t("history_tree_name_prompt"), historyData.nodes.get(historyFocus).v.name);
+  if (name === null) return;
+  if (!name.trim()) return showHistoryTreeError(t("history_tree_name_empty"));
+  if (historyTrees.some(tr => tr.name === name.trim())) return showHistoryTreeError(t("history_tree_name_taken"));
+  showHistoryTreeError(null);
+  historyTrees.push({ name: name.trim(), root: historyFocus, on: true,
+    color: HISTORY_LOOP_COLORS[historyTrees.length % HISTORY_LOOP_COLORS.length] });
+  saveHistoryTrees();
+});
