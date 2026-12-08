@@ -240,6 +240,7 @@ const I18N = {
     history_generation: "Generazione {n}",
     history_show_loops: "Colora i loop",
     btn_history_save_tree: "Salva albero",
+    history_show_descendants: "Mostra anche i discendenti",
     history_tree_name_prompt: "Nome dell'albero:",
     history_tree_name_empty: "Il nome dell'albero non può essere vuoto.",
     history_tree_name_taken: "Esiste già un albero con questo nome.",
@@ -624,6 +625,7 @@ const I18N = {
     history_generation: "Generation {n}",
     history_show_loops: "Color the loops",
     btn_history_save_tree: "Save tree",
+    history_show_descendants: "Also show descendants",
     history_tree_name_prompt: "Tree name:",
     history_tree_name_empty: "The tree name cannot be empty.",
     history_tree_name_taken: "A tree with this name already exists.",
@@ -6492,6 +6494,9 @@ function highlightHistory(id) {
   historyFocus = id;
   historySaveTreeButton.disabled = !id;
   const keep = historyAncestors(id);
+  // Discendenti (spunta): solo evidenza, l'albero salvato resta lui + antenati.
+  const stack = id && historyDescendantsBox.checked ? [historyData.nodes.get(id)] : [];
+  while (stack.length) stack.pop().children.forEach(c => { if (!keep.has(c.v.id)) { keep.add(c.v.id); stack.push(c); } });
   historyMap.classList.toggle("has-focus", !!id);
   historyData.nodes.forEach((n, nid) => n.el.classList.toggle("is-focus", keep.has(nid)));
   historyViewport.querySelectorAll(".history-edge").forEach(e =>
@@ -6612,3 +6617,6 @@ historySaveTreeButton.addEventListener("click", () => {
     color: HISTORY_LOOP_COLORS[historyTrees.length % HISTORY_LOOP_COLORS.length] });
   saveHistoryTrees();
 });
+
+const historyDescendantsBox = document.getElementById("history-descendants");
+historyDescendantsBox.addEventListener("change", () => historyData && highlightHistory(historyFocus));
