@@ -412,6 +412,24 @@ def api_history_trees():
     return jsonify(data_updater.get_data_json(DATA_DIR, HISTORY_TREES_FILE, []))
 
 
+VETERAN_KEEP_FILE = "veteran_keep.json"
+KEEP_STATES = ("keep", "discard")
+
+
+@app.route("/api/veteran_keep", methods=["GET", "PUT"])
+def api_veteran_keep():
+    """Inventario: {id: "keep"|"discard"}; un id assente = "?". PUT {states}
+    = mappa intera. Solo un'etichetta: non tocca i veterani."""
+    if request.method == "PUT":
+        states = (request.get_json(silent=True) or {}).get("states")
+        if not isinstance(states, dict):
+            return jsonify({"error": "Stati non validi."}), 400
+        states = {str(k): v for k, v in states.items() if v in KEEP_STATES}
+        with open(os.path.join(DATA_DIR, VETERAN_KEEP_FILE), "w", encoding="utf-8") as f:
+            json.dump(states, f, ensure_ascii=False, indent=2)
+    return jsonify(data_updater.get_data_json(DATA_DIR, VETERAN_KEEP_FILE, {}))
+
+
 @app.route("/api/veterans/<veteran_id>/name", methods=["PUT"])
 def api_veteran_rename(veteran_id):
     """Rinomina un veterano (vedi veterans.rename_veteran) -- distingue le

@@ -485,6 +485,7 @@
               <div class="mode-tabs" id="veterans-tabs">
                 <button type="button" class="mode-tab-button" data-veterans-tab="compare" data-i18n="veterans_tab_compare">Confronto</button>
                 <button type="button" class="mode-tab-button" data-veterans-tab="history" data-i18n="veterans_tab_history">Cronologia</button>
+                <button type="button" class="mode-tab-button" data-veterans-tab="inventory" data-i18n="veterans_tab_inventory">Inventario</button>
               </div>
               <div id="veterans-history-panel" hidden>
                 <div class="veteran-compare-toolbar">
@@ -534,8 +535,7 @@
                 <p id="history-tree-error" class="warning" hidden></p>
                 <svg id="history-map" class="history-map"><g id="history-viewport"></g></svg>
               </div>
-              <div id="veterans-compare-panel">
-              <div class="white-sets">
+              <div class="white-sets" id="white-sets-block">
                 <label for="white-set-select" class="group-label" data-i18n="white_sets_title">Set di white critiche</label>
                 <p class="field-intro" data-i18n="white_sets_intro"></p>
                 <div class="white-set-row">
@@ -556,6 +556,7 @@
                 <p id="white-set-error" class="warning" hidden></p>
               </div>
 
+              <div id="veterans-compare-panel">
               <!-- Matrice: colonne = veterani scelti (2-4), righe = spark in
                    ordine di gioco (blu, rosa, verdi, white, gare). -->
               <div class="veteran-compare">
@@ -569,6 +570,15 @@
                 </div>
                 <div id="veteran-compare-table"></div>
               </div>
+              </div>
+              <!-- Inventario Tieni/?/Scarta (fase 5, 2026-12-09): una riga per
+                   veterano vivo, stato salvato nel tool (solo etichetta). -->
+              <div id="veterans-inventory-panel" hidden>
+                <div class="veteran-compare-toolbar">
+                  <span id="inventory-summary" class="veteran-info-line"></span>
+                  <button type="button" id="inventory-compare" class="modal-button-secondary" disabled>Confronta (0)</button>
+                </div>
+                <div id="inventory-table"></div>
               </div>
             </div>
           </div>

@@ -2950,3 +2950,21 @@ body[data-mode="veterans"] .hide-in-veterans { display: none !important; }
 .history-map.purge-mode { cursor: crosshair; }
 .history-map .history-node.is-purge .history-dot { stroke: var(--danger-text); stroke-width: 5; stroke-dasharray: 6 4; }
 .history-node.is-purge image { opacity: 0.5; }
+/* Inventario Tieni/?/Scarta */
+#veterans-inventory-panel[hidden] { display: none; }
+.veteran-inventory { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
+.veteran-inventory th, .veteran-inventory td { padding: 0.3rem var(--space-2); border-bottom: 1px solid var(--border); text-align: left; vertical-align: middle; }
+.veteran-inventory thead th { position: sticky; top: 0; background: var(--bg); z-index: 1; }
+.inventory-sort { background: none; border: none; color: var(--text-muted); font: inherit; font-weight: 600; cursor: pointer; padding: 0; }
+.inventory-sort:hover { color: var(--primary-text); }
+.inventory-who { display: flex; align-items: center; gap: var(--space-2); }
+.inventory-who .portrait-wrap { width: 36px; height: 36px; flex: none; }
+.veteran-inventory td.is-missing { color: var(--danger-text); }
+.veteran-inventory td.is-complete { color: var(--spark-green-text); font-weight: 600; }
+.inventory-states { display: inline-flex; border: 1px solid var(--border); border-radius: var(--radius-sm); overflow: hidden; }
+.inventory-states button { background: var(--bg-sunken); border: none; color: var(--text-muted); font: inherit; padding: 0.2rem 0.6rem; cursor: pointer; }
+.inventory-states button + button { border-left: 1px solid var(--border); }
+.inventory-states button[aria-pressed="true"][data-state="keep"] { background: var(--spark-green-bg); color: var(--spark-green-text); font-weight: 600; }
+.inventory-states button[aria-pressed="true"][data-state="unsure"] { background: var(--primary-soft-bg); color: var(--text); font-weight: 600; }
+.inventory-states button[aria-pressed="true"][data-state="discard"] { background: var(--danger-bg, var(--bg-sunken)); color: var(--danger-text); font-weight: 600; }
+.veteran-inventory tr[data-state="discard"] .inventory-who span { text-decoration: line-through; color: var(--text-muted); }

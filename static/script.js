@@ -235,6 +235,17 @@ const I18N = {
     compare_show_other_whites: "Mostra le altre white",
     veterans_tab_compare: "Confronto",
     veterans_tab_history: "Cronologia",
+    veterans_tab_inventory: "Inventario",
+    inventory_keep: "Tieni",
+    inventory_unsure: "?",
+    inventory_discard: "Scarta",
+    inventory_col_veteran: "Veterano",
+    inventory_col_blue: "Blu",
+    inventory_col_pink: "Rosa",
+    inventory_col_white: "White critiche · {name}",
+    inventory_col_state: "Stato",
+    inventory_summary: "{total} veterani · Tieni {keep} · ? {unsure} · Scarta {discard}",
+    inventory_save_error: "Stato non salvato: {error}",
     history_search_placeholder: "Cerca veterano…",
     btn_history_fit: "Adatta",
     history_generation: "Generazione {n}",
@@ -634,6 +645,17 @@ const I18N = {
     compare_show_other_whites: "Show the other whites",
     veterans_tab_compare: "Compare",
     veterans_tab_history: "History",
+    veterans_tab_inventory: "Inventory",
+    inventory_keep: "Keep",
+    inventory_unsure: "?",
+    inventory_discard: "Discard",
+    inventory_col_veteran: "Veteran",
+    inventory_col_blue: "Blue",
+    inventory_col_pink: "Pink",
+    inventory_col_white: "Critical whites · {name}",
+    inventory_col_state: "State",
+    inventory_summary: "{total} veterans · Keep {keep} · ? {unsure} · Discard {discard}",
+    inventory_save_error: "State not saved: {error}",
     history_search_placeholder: "Search veteran…",
     btn_history_fit: "Fit",
     history_generation: "Generation {n}",
@@ -5773,6 +5795,7 @@ function renderWhiteSets(selectValue = whiteSetSelect.value) {
   });
   populateWhiteSetSparkSelect();
   renderVeteranCompare();
+  if (inventoryStates) renderInventory();
 }
 
 function populateWhiteSetSparkSelect() {
@@ -5871,6 +5894,7 @@ function setVeteranCompareIds(ids) {
   veteranCompareIds = [...ids];
   try { localStorage.setItem(COMPARE_STORAGE_KEY, JSON.stringify(veteranCompareIds)); } catch (err) { /* non bloccante */ }
   if (historyData) renderHistorySelection();
+  if (inventoryStates) renderInventory();
 }
 
 async function enterVeteransMode() {
@@ -6316,7 +6340,10 @@ function showVeteransTab(tab) {
     b.classList.toggle("mode-tab-active", b.dataset.veteransTab === tab));
   document.getElementById("veterans-compare-panel").hidden = tab !== "compare";
   document.getElementById("veterans-history-panel").hidden = tab !== "history";
+  document.getElementById("veterans-inventory-panel").hidden = tab !== "inventory";
+  document.getElementById("white-sets-block").hidden = tab === "history";
   if (tab === "history" && !historyData) loadHistoryMap();
+  if (tab === "inventory") loadInventory();
 }
 document.querySelectorAll("[data-veterans-tab]").forEach(b =>
   b.addEventListener("click", () => showVeteransTab(b.dataset.veteransTab)));
@@ -6823,4 +6850,127 @@ document.getElementById("history-prune").addEventListener("click", async () => {
   if (!confirm(t("history_prune_confirm", { n: preview.count, names: historyNamesList(preview.veterans) }))) return;
   const data = await fetch("/api/veterans/prune", { method: "POST" }).then(r => r.json());
   await reloadHistoryAfterPurge(data.purged);
+});
+
+// --- Inventario Tieni/?/Scarta (fase 5, 2026-12-09) ---
+// Una riga per veterano vivo (veteransCache). Stato = sola etichetta,
+// salvato in data/veteran_keep.json ({id: keep|discard}, assente = "?",
+// tutti "?" all'inizio: scelta utente). White critiche come l'intestazione
+// del confronto: set corrente, veterano + 2 genitori, "manca" = 0 stelle
+// sulla base. Spunta = stessa lista del confronto (max 4). Ordine: clic
+// sull'intestazione (di nuovo = inverso).
+const INVENTORY_STATES = ["keep", "unsure", "discard"];
+let inventoryStates = null;
+let inventorySort = { key: "name", dir: 1 };
+
+async function loadInventory() {
+  if (veteransCache.length === 0) await loadVeterans();
+  if (!inventoryStates) inventoryStates = await fetch("/api/veteran_keep").then(r => r.json()).catch(() => ({}));
+  renderInventory();
+}
+
+async function saveInventoryStates() {
+  try {
+    const resp = await fetch("/api/veteran_keep", {
+      method: "PUT", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ states: inventoryStates }),
+    });
+    if (!resp.ok) throw new Error((await resp.json()).error || resp.status);
+  } catch (err) {
+    alert(t("inventory_save_error", { error: err.message }));
+  }
+}
+
+function inventoryMissing(v, set) {
+  if (!set || !set.sparks.length) return null;
+  const ancestors = veteranAncestors(v);
+  return set.sparks.filter(id => compareCell(ancestors, "white", [String(id)]).stars === 0).length;
+}
+
+function sparkListText(list) {
+  return (list || []).map(s => `${s.name_en} ${"★".repeat(s.stars)}`).join(", ") || "—";
+}
+
+function renderInventory() {
+  const host = document.getElementById("inventory-table");
+  const set = getCriticalWhiteSet();
+  const state = v => inventoryStates[v.id] || "unsure";
+  const rows = veteransCache.map(v => ({ v, missing: inventoryMissing(v, set) }));
+  const keys = {
+    name: r => r.v.name,
+    blue: r => sparkListText(r.v.blue_sparks),
+    pink: r => sparkListText(r.v.pink_sparks),
+    white: r => r.missing ?? 999,
+    state: r => INVENTORY_STATES.indexOf(state(r.v)),
+  };
+  const key = keys[inventorySort.key];
+  const cmp = (x, y) => typeof x === "string" ? x.localeCompare(y, undefined, { numeric: true }) : x - y;  // #2 prima di #10
+  rows.sort((a, b) => cmp(key(a), key(b)) * inventorySort.dir || cmp(a.v.name, b.v.name));
+  const counts = { keep: 0, unsure: 0, discard: 0 };
+  veteransCache.forEach(v => counts[state(v)]++);
+  document.getElementById("inventory-summary").textContent = t("inventory_summary", { total: veteransCache.length, ...counts });
+  const compareButton = document.getElementById("inventory-compare");
+  const picked = veteranCompareIds.filter(id => veteransCache.some(v => v.id === id)).length;
+  compareButton.textContent = `${t("btn_veteran_compare_done")} (${picked})`;
+  compareButton.disabled = picked < COMPARE_MIN;
+
+  const table = document.createElement("table");
+  table.className = "veteran-inventory";
+  const head = table.createTHead().insertRow();
+  head.appendChild(document.createElement("th"));
+  [["name", t("inventory_col_veteran")], ["blue", t("inventory_col_blue")], ["pink", t("inventory_col_pink")],
+   ["white", t("inventory_col_white", { name: set ? set.name : "—" })], ["state", t("inventory_col_state")]]
+    .forEach(([k, label]) => {
+      const th = document.createElement("th");
+      const btn = Object.assign(document.createElement("button"), { type: "button", className: "inventory-sort",
+        textContent: label + (inventorySort.key === k ? (inventorySort.dir > 0 ? " ▲" : " ▼") : "") });
+      btn.addEventListener("click", () => {
+        inventorySort = { key: k, dir: inventorySort.key === k ? -inventorySort.dir : 1 };
+        renderInventory();
+      });
+      th.appendChild(btn);
+      head.appendChild(th);
+    });
+  const body = table.createTBody();
+  rows.forEach(({ v, missing }) => {
+    const tr = body.insertRow();
+    tr.dataset.state = state(v);
+    const pick = Object.assign(document.createElement("input"), { type: "checkbox", checked: veteranCompareIds.includes(v.id) });
+    pick.disabled = !pick.checked && veteranCompareIds.length >= COMPARE_MAX;
+    pick.addEventListener("change", () => setVeteranCompareIds(pick.checked
+      ? [...veteranCompareIds, v.id] : veteranCompareIds.filter(id => id !== v.id)));
+    tr.insertCell().appendChild(pick);
+    const who = tr.insertCell();
+    who.className = "inventory-who";
+    who.appendChild(buildPortraitWrap(v.character, v.card_id));
+    who.appendChild(Object.assign(document.createElement("span"), { textContent: v.name }));
+    tr.insertCell().textContent = sparkListText(v.blue_sparks);
+    tr.insertCell().textContent = sparkListText(v.pink_sparks);
+    const white = tr.insertCell();
+    if (missing !== null) {
+      white.className = missing ? "is-missing" : "is-complete";
+      white.textContent = missing ? t("compare_set_missing", { count: missing }) : t("compare_set_complete");
+    } else white.textContent = "—";
+    const stateCell = tr.insertCell();
+    const group = document.createElement("span");
+    group.className = "inventory-states";
+    INVENTORY_STATES.forEach(st => {
+      const b = Object.assign(document.createElement("button"), { type: "button", textContent: t(`inventory_${st}`) });
+      b.dataset.state = st;
+      b.setAttribute("aria-pressed", state(v) === st ? "true" : "false");
+      b.addEventListener("click", () => {
+        if (st === "unsure") delete inventoryStates[v.id]; else inventoryStates[v.id] = st;
+        saveInventoryStates();
+        renderInventory();
+      });
+      group.appendChild(b);
+    });
+    stateCell.appendChild(group);
+  });
+  host.replaceChildren(table);
+}
+
+document.getElementById("inventory-compare").addEventListener("click", () => {
+  showVeteransTab("compare");
+  renderVeteranCompare();
 });
