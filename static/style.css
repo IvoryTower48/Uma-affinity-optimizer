@@ -2326,8 +2326,11 @@ details.collapsible-list summary {
   .topbar h1 { font-size: var(--fs-md); }
 }
 
+/* Altezza fissa (3b.a): aggiungere filtri non cambia la grandezza del
+   popup, la griglia si restringe e scorre. */
 .veteran-picker-box {
   width: min(960px, 96vw);
+  height: 90vh;
   max-height: 90vh;
 }
 
@@ -2352,6 +2355,8 @@ details.collapsible-list summary {
   grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
   gap: var(--space-2);
   overflow-y: auto;
+  flex: 1 1 0;
+  align-content: start;
   min-height: 120px;
   padding: var(--space-2);
   border: 1px solid var(--border);
@@ -2842,19 +2847,69 @@ body[data-mode="veterans"] .hide-in-veterans { display: none !important; }
   font-size: var(--fs-sm);
 }
 
-#veteran-compare-table { overflow-x: auto; }
+/* Colonna per veterano a larghezza fissa: oltre lo spazio disponibile la
+   matrice scorre in orizzontale (e in verticale dentro il riquadro), con
+   intestazione e colonna dei nomi ferme (sticky). */
+#veteran-compare-table {
+  overflow: auto;
+  max-height: 78vh;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+#veteran-compare-table > .placeholder { margin: var(--space-3); }
 
-.veteran-compare-matrix { table-layout: fixed; }
-.veteran-compare-matrix th:first-child { width: 30%; }
+.veteran-compare-matrix {
+  table-layout: fixed;
+  width: max(100%, calc(13rem + var(--compare-cols) * 9.5rem));
+  margin-top: 0;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.veteran-compare-label-col { width: 13rem; }
+
+.veteran-compare-matrix thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--bg-elevated);
+  border-bottom: 1px solid var(--border-strong);
+}
+.veteran-compare-matrix thead th:first-child { left: 0; z-index: 3; }
+.veteran-compare-label {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--bg-elevated);
+  overflow-wrap: anywhere;
+  border-left: 4px solid var(--section-accent, var(--border));
+}
 
 .veteran-compare-head {
+  position: relative;
   text-transform: none;
   letter-spacing: 0;
   text-align: center;
   vertical-align: bottom;
+  cursor: grab;
 }
-
 .veteran-compare-head .portrait-wrap { width: 48px; height: 48px; margin: 0 auto; }
+
+.veteran-compare-remove {
+  position: absolute;
+  top: var(--space-1);
+  right: var(--space-1);
+  width: 1.5rem;
+  height: 1.5rem;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  background: none;
+  color: var(--text-muted);
+  font-size: var(--fs-md);
+  line-height: 1;
+  cursor: pointer;
+}
+.veteran-compare-remove:hover { color: var(--danger-text); border-color: var(--border); }
 
 .veteran-compare-name,
 .veteran-compare-ia,
@@ -2865,26 +2920,95 @@ body[data-mode="veterans"] .hide-in-veterans { display: none !important; }
 .veteran-compare-status.is-complete { color: var(--spark-green-text); font-weight: 600; }
 .veteran-compare-status.is-missing { color: var(--danger-text); font-weight: 600; }
 
-.veteran-compare-section td { padding-top: var(--space-4); border-bottom: none; }
+/* Sezioni: ognuna e' un tbody col colore della sua categoria, sia nella
+   riga d'intestazione sia nella striscia a sinistra delle sue righe. */
+.veteran-compare-body { --section-bg: var(--border); --section-text: var(--text); --section-accent: var(--border-strong); }
+.veteran-compare-body[data-cat="blue"]  { --section-bg: var(--spark-blue-bg);  --section-text: var(--spark-blue-text);  --section-accent: var(--spark-blue-text); }
+.veteran-compare-body[data-cat="pink"]  { --section-bg: var(--spark-pink-bg);  --section-text: var(--spark-pink-text);  --section-accent: var(--spark-pink-text); }
+.veteran-compare-body[data-cat="green"] { --section-bg: var(--spark-green-bg); --section-text: var(--spark-green-text); --section-accent: var(--spark-green-text); }
+.veteran-compare-body[data-cat="race"]  { --section-bg: var(--primary-soft-bg); --section-text: var(--primary-text); --section-accent: var(--primary-text); }
 
-.veteran-compare-label { overflow-wrap: anywhere; }
+.veteran-compare-section td {
+  padding: 0;
+  background: var(--section-bg);
+  border-top: var(--space-3) solid var(--bg-elevated);
+  border-bottom: 1px solid var(--border);
+  cursor: grab;
+}
+.veteran-compare-section-toggle {
+  position: sticky;
+  left: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: none;
+  background: none;
+  color: var(--section-text);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.veteran-compare-section-toggle::before {
+  content: "▾";
+  display: inline-block;
+  transition: transform 0.15s;
+}
+.veteran-compare-body.is-collapsed .veteran-compare-section-toggle::before { transform: rotate(-90deg); }
+.veteran-compare-body.is-collapsed tr:not(.veteran-compare-section) { display: none; }
+
+.veteran-compare-group td {
+  padding-top: var(--space-3);
+  border-bottom: 1px solid var(--border);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.veteran-compare-group span { position: sticky; left: var(--space-3); }
 
 .veteran-compare-tag {
   margin-left: var(--space-2);
   font-size: var(--fs-2xs);
   color: var(--text-muted);
 }
-
 .veteran-compare-tag.is-missing { color: var(--danger-text); }
 
-.veteran-compare-cell { text-align: center; white-space: nowrap; }
-.veteran-compare-cell .spark-rate { display: table; margin: 0.15rem auto 0; }
+/* Cella: stelle/portatori e % sulla stessa riga se la colonna ci sta,
+   altrimenti vanno a capo. */
+.veteran-compare-cell { text-align: center; }
+.veteran-compare-cell-inner {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: baseline;
+  column-gap: var(--space-2);
+  white-space: nowrap;
+}
 .veteran-compare-cell.is-best {
   background: var(--spark-green-bg);
   color: var(--spark-green-text);
   font-weight: 600;
 }
-.veteran-compare-cell.is-missing { color: var(--danger-text); }
+
+.is-dragging { opacity: 0.45; }
+.veteran-compare-head.is-drop-target { box-shadow: inset 3px 0 0 var(--primary-fill); }
+.veteran-compare-section.is-drop-target td { box-shadow: inset 0 3px 0 var(--primary-fill); }
+
+.veteran-compare-legend { font-size: var(--fs-xs); color: var(--text-muted); }
+.veteran-compare-legend summary { cursor: pointer; font-weight: 600; color: var(--text); }
+.veteran-compare-legend p { margin: var(--space-1) 0 0; }
+.veteran-compare-legend b { color: var(--text); }
+.legend-best { background: var(--spark-green-bg); color: var(--spark-green-text); font-weight: 600; padding: 0 var(--space-1); border-radius: var(--radius-sm); }
+
+/* Riquadro set: una riga di chip per gruppo */
+.white-set-group { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2); margin-top: var(--space-2); }
+.white-set-group-label { flex: 0 0 11rem; font-size: var(--fs-xs); font-weight: 600; color: var(--text-muted); }
+.white-set-group .ace-slot-sparks { flex: 1 1 20rem; margin-top: 0; }
+.white-set-chip-group { font-size: var(--fs-2xs); padding: 0 0.1rem; max-width: 1.4rem; border: none; background: transparent; color: inherit; cursor: pointer; }
+
+@media (prefers-reduced-motion: reduce) {
+  .veteran-compare-section-toggle::before { transition: none; }
+}
 
 /* Cronologia dei veterani: mappa SVG con zoom/trascinamento */
 #veterans-tabs { margin-bottom: var(--space-3); }

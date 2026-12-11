@@ -549,6 +549,12 @@
                 <div class="white-set-add-row">
                   <input type="search" id="white-set-search" class="spark-search-input" data-i18n-placeholder="spark_search_placeholder" placeholder="Cerca spark…" autocomplete="off">
                   <select id="white-set-spark"></select>
+                  <select id="white-set-group">
+                    <option value="core">Core loop</option>
+                    <option value="general">Nice to have generali</option>
+                    <option value="niche">Nice to have di nicchia</option>
+                    <option value="none">Senza gruppo</option>
+                  </select>
                   <button type="button" id="white-set-add" class="modal-button-secondary" data-i18n="btn_white_set_add">Aggiungi al set</button>
                 </div>
                 <div id="white-set-sparks" class="ace-slot-sparks"></div>
@@ -557,8 +563,9 @@
               </div>
 
               <div id="veterans-compare-panel">
-              <!-- Matrice: colonne = veterani scelti (2-4), righe = spark in
-                   ordine di gioco (blu, rosa, verdi, white, gare). -->
+              <!-- Matrice: colonne = veterani scelti (2-8, trascinabili), righe
+                   = spark per sezione (blu, rosa, verdi, white, gare; sezioni
+                   richiudibili e trascinabili). -->
               <div class="veteran-compare">
                 <div class="veteran-compare-toolbar">
                   <button type="button" id="veteran-compare-pick" class="modal-button-secondary" data-i18n="btn_veteran_compare_pick">Scegli veterani…</button>
@@ -568,6 +575,10 @@
                     <span data-i18n="compare_show_other_whites">Mostra le altre white</span>
                   </label>
                 </div>
+                <details class="veteran-compare-legend" open>
+                  <summary data-i18n="compare_legend_title">Legenda</summary>
+                  <div id="veteran-compare-legend"></div>
+                </details>
                 <div id="veteran-compare-table"></div>
               </div>
               </div>

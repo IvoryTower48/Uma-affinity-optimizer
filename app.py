@@ -376,7 +376,7 @@ WHITE_SETS_FILE = "critical_white_sets.json"
 
 @app.route("/api/white_sets", methods=["GET", "PUT"])
 def api_white_sets():
-    """GET = {presets, sets}; PUT {sets: [{name, sparks: [spark_id]}]}."""
+    """GET = {presets, sets}; PUT {sets: [{name, sparks: [spark_id], groups: {spark_id: gruppo}}]}."""
     path = os.path.join(DATA_DIR, WHITE_SETS_FILE)
     if request.method == "PUT":
         sets = (request.get_json(silent=True) or {}).get("sets")
@@ -384,7 +384,10 @@ def api_white_sets():
                 isinstance(x, dict) and str(x.get("name", "")).strip() and isinstance(x.get("sparks"), list)
                 for x in sets):
             return jsonify({"error": "Set non validi."}), 400
-        sets = [{"name": str(x["name"]).strip(), "sparks": [str(i) for i in x["sparks"]]} for x in sets]
+        groups_ok = ("core", "general", "niche")
+        sets = [{"name": str(x["name"]).strip(), "sparks": [str(i) for i in x["sparks"]],
+                 "groups": {str(k): v for k, v in (x.get("groups") if isinstance(x.get("groups"), dict) else {}).items() if v in groups_ok}}
+                for x in sets]
         with open(path, "w", encoding="utf-8") as f:
             json.dump(sets, f, ensure_ascii=False, indent=2)
     return jsonify({"presets": data_updater.get_data_json(DATA_DIR, WHITE_PRESETS_FILE, []),

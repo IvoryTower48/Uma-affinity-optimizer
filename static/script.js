@@ -230,7 +230,7 @@ const I18N = {
     white_set_save_error: "Salvataggio dei set non riuscito: {error}",
     btn_veteran_compare_pick: "Scegli veterani…",
     btn_veteran_compare_done: "Confronta",
-    veteran_compare_pick_title: "Scegli da 2 a 4 veterani da confrontare",
+    veteran_compare_pick_title: "Scegli da 2 a 8 veterani da confrontare",
     veteran_compare_empty: "Scegli almeno 2 veterani da confrontare.",
     compare_show_other_whites: "Mostra le altre white",
     veterans_tab_compare: "Confronto",
@@ -278,13 +278,25 @@ const I18N = {
     history_tree_delete: "Elimina albero",
     compare_section_white_set: "White critiche · {name}",
     compare_section_white_other: "Altre white",
-    compare_missing: "manca",
     compare_absent_all: "assente in tutti",
     compare_set_complete: "set completo",
     compare_set_missing: "mancano {count}",
     compare_plus_note: "non generabile",
     compare_plus_title: "Versione +: in ispirazione dà la stessa skill (è inclusa nella % della riga sopra), ma non si genera sul futuro veterano e non aumenta la sua probabilità di avere la spark.",
     compare_base_rate_title: "Probabilità di ottenere la skill in ispirazione: include anche la versione +.",
+    compare_legend_title: "Legenda",
+    compare_legend_cell: "<b>3★ 2/3</b>: stelle totali della spark (veterano + i suoi 2 genitori) e quanti dei 3 la portano.",
+    compare_legend_rate: "<b>%</b>: probabilità di ottenerla, per carriera o per ispirazione secondo l'interruttore. Per le blu: numero atteso di spark.",
+    compare_legend_ia: "<b>IA</b>: affinità interna del veterano con i suoi genitori. <span class=\"legend-best\">Verde</span>: valore migliore della riga. <b>—</b>: spark assente.",
+    compare_legend_ui: "Clic sull'intestazione di una sezione per chiuderla o aprirla; trascina sezioni e colonne per riordinarle.",
+    compare_remove: "Togli dal confronto",
+    compare_drag_column: "Trascina per spostare la colonna",
+    compare_drag_section: "Clic per chiudere/aprire, trascina per spostare",
+    white_group_core: "Core loop",
+    white_group_general: "Nice to have generali",
+    white_group_niche: "Nice to have di nicchia",
+    white_group_none: "Senza gruppo",
+    white_group_move: "Gruppo della spark",
     ace_section_title: "Pianifica ace (PvP)",
     ace_intro: "Fino a 3 ace (i veterani schierabili in PvP), uno per tab. Per ogni genitore scegli un personaggio, aggiungi un veterano o lascia \"(automatico)\": il calcolo ci mette il personaggio o il veterano migliore, secondo l'interruttore qui sotto. I nonni non si scelgono: sono i genitori del veterano, altrimenti li suggerisce il calcolo.",
     label_ace_suggest: "Suggerisci",
@@ -640,7 +652,7 @@ const I18N = {
     white_set_save_error: "Could not save the sets: {error}",
     btn_veteran_compare_pick: "Pick veterans…",
     btn_veteran_compare_done: "Compare",
-    veteran_compare_pick_title: "Pick 2 to 4 veterans to compare",
+    veteran_compare_pick_title: "Pick 2 to 8 veterans to compare",
     veteran_compare_empty: "Pick at least 2 veterans to compare.",
     compare_show_other_whites: "Show the other whites",
     veterans_tab_compare: "Compare",
@@ -688,13 +700,25 @@ const I18N = {
     history_tree_delete: "Delete tree",
     compare_section_white_set: "Critical whites · {name}",
     compare_section_white_other: "Other whites",
-    compare_missing: "missing",
     compare_absent_all: "missing in all",
     compare_set_complete: "set complete",
     compare_set_missing: "{count} missing",
     compare_plus_note: "not generated",
     compare_plus_title: "+ version: gives the same skill on inspiration (it is included in the % of the row above), but it is never generated on the future veteran and does not raise its chance of getting the spark.",
     compare_base_rate_title: "Chance of getting the skill on inspiration: includes the + version too.",
+    compare_legend_title: "Legend",
+    compare_legend_cell: "<b>3★ 2/3</b>: total stars of the spark (veteran + its 2 parents) and how many of the 3 carry it.",
+    compare_legend_rate: "<b>%</b>: chance of getting it, per career or per inspiration depending on the switch. For blues: expected number of sparks.",
+    compare_legend_ia: "<b>IA</b>: internal affinity of the veteran with its parents. <span class=\"legend-best\">Green</span>: best value of the row. <b>—</b>: spark missing.",
+    compare_legend_ui: "Click a section header to collapse or expand it; drag sections and columns to reorder them.",
+    compare_remove: "Remove from the comparison",
+    compare_drag_column: "Drag to move the column",
+    compare_drag_section: "Click to collapse/expand, drag to move",
+    white_group_core: "Core loop",
+    white_group_general: "General nice to have",
+    white_group_niche: "Niche nice to have",
+    white_group_none: "No group",
+    white_group_move: "Spark group",
     ace_section_title: "Plan aces (PvP)",
     ace_intro: "Up to 3 aces (the veterans you can field in PvP), one per tab. For each parent pick a character, add a veteran or leave \"(auto)\": the calculation fills in the best character or veteran, depending on the switch below. Grandparents are not picked: they are the veteran's parents, otherwise the calculation suggests them.",
     label_ace_suggest: "Suggest",
@@ -5730,7 +5754,23 @@ const whiteSetSearch = document.getElementById("white-set-search");
 const whiteSetSpark = document.getElementById("white-set-spark");
 const whiteSetSparksEl = document.getElementById("white-set-sparks");
 const whiteSetError = document.getElementById("white-set-error");
-let whiteSets = null;  // { presets: [{name, sparks}], sets: [...] }, null = non ancora caricati
+let whiteSets = null;  // { presets: [{name, sparks, groups?}], sets: [...] }, null = non ancora caricati
+// Gruppi delle white critiche (3b.h, 2026-12-11): set.groups = {spark_id:
+// "core"|"general"|"niche"}; assente = senza gruppo. sparks resta la lista
+// piatta (inventario e conteggi "mancano N" la usano cosi').
+const WHITE_GROUPS = ["core", "general", "niche"];
+const whiteSetGroup = document.getElementById("white-set-group");
+
+function whiteGroupOf(set, id) {
+  const g = set.groups && set.groups[id];
+  return WHITE_GROUPS.includes(g) ? g : "none";
+}
+
+// [[gruppo, ids]] non vuoti, in ordine core, general, niche, senza gruppo
+function groupedSetSparks(set) {
+  return [...WHITE_GROUPS, "none"].map(g => [g, set.sparks.filter(id => whiteGroupOf(set, id) === g)])
+    .filter(([, ids]) => ids.length);
+}
 
 async function loadWhiteSets() {
   if (whiteSets) return;
@@ -5778,20 +5818,46 @@ function renderWhiteSets(selectValue = whiteSetSelect.value) {
 
   const names = new Map(sparkCatalog.white.map(s => [s.id, s.name_en]));
   whiteSetSparksEl.innerHTML = "";
-  (set ? set.sparks : []).forEach((id, idx) => {
-    const chip = document.createElement("span");
-    chip.className = "ace-slot-spark-chip";
-    chip.dataset.cat = "white";
-    chip.textContent = names.get(id) || id;
-    if (editable) {
-      const removeBtn = document.createElement("button");
-      removeBtn.type = "button";
-      removeBtn.title = t("ace_slot_spark_remove_title");
-      removeBtn.textContent = "×";
-      removeBtn.addEventListener("click", () => { set.sparks.splice(idx, 1); saveWhiteSets(); });
-      chip.appendChild(removeBtn);
-    }
-    whiteSetSparksEl.appendChild(chip);
+  [...whiteSetGroup.options].forEach(o => { o.textContent = t(`white_group_${o.value}`); });
+  (set ? groupedSetSparks(set) : []).forEach(([group, ids]) => {
+    const row = document.createElement("div");
+    row.className = "white-set-group";
+    const label = document.createElement("span");
+    label.className = "white-set-group-label";
+    label.textContent = t(`white_group_${group}`);
+    const chips = document.createElement("div");
+    chips.className = "ace-slot-sparks";
+    row.append(label, chips);
+    ids.forEach(id => {
+      const chip = document.createElement("span");
+      chip.className = "ace-slot-spark-chip";
+      chip.dataset.cat = "white";
+      chip.textContent = names.get(id) || id;
+      if (editable) {
+        const move = document.createElement("select");
+        move.className = "white-set-chip-group";
+        move.title = t("white_group_move");
+        [...WHITE_GROUPS, "none"].forEach(g => move.appendChild(new Option(t(`white_group_${g}`), g)));
+        move.value = group;
+        move.addEventListener("change", () => {
+          set.groups = { ...set.groups, [id]: move.value };
+          if (move.value === "none") delete set.groups[id];
+          saveWhiteSets();
+        });
+        const removeBtn = document.createElement("button");
+        removeBtn.type = "button";
+        removeBtn.title = t("ace_slot_spark_remove_title");
+        removeBtn.textContent = "×";
+        removeBtn.addEventListener("click", () => {
+          set.sparks.splice(set.sparks.indexOf(id), 1);
+          if (set.groups) delete set.groups[id];
+          saveWhiteSets();
+        });
+        chip.append(move, removeBtn);
+      }
+      chips.appendChild(chip);
+    });
+    whiteSetSparksEl.appendChild(row);
   });
   populateWhiteSetSparkSelect();
   renderVeteranCompare();
@@ -5831,8 +5897,8 @@ function askWhiteSetName(initial, ownIndex = -1) {
   return name;
 }
 
-function addWhiteSet(name, sparks) {
-  whiteSets.sets.push({ name, sparks });
+function addWhiteSet(name, sparks, groups = {}) {
+  whiteSets.sets.push({ name, sparks, groups });
   saveWhiteSets(`u:${whiteSets.sets.length - 1}`);
 }
 
@@ -5845,7 +5911,7 @@ document.getElementById("white-set-new").addEventListener("click", () => {
 document.getElementById("white-set-duplicate").addEventListener("click", () => {
   const { set } = currentWhiteSetRef();
   const name = askWhiteSetName(t("white_set_copy_name", { name: set.name }));
-  if (name) addWhiteSet(name, [...set.sparks]);
+  if (name) addWhiteSet(name, [...set.sparks], { ...set.groups });
 });
 document.getElementById("white-set-rename").addEventListener("click", () => {
   const { index, set } = currentWhiteSetRef();
@@ -5862,14 +5928,16 @@ document.getElementById("white-set-add").addEventListener("click", () => {
   const { set } = currentWhiteSetRef();
   if (!whiteSetSpark.value || set.sparks.includes(whiteSetSpark.value)) return;
   set.sparks.push(whiteSetSpark.value);
+  if (whiteSetGroup.value !== "none") set.groups = { ...set.groups, [whiteSetSpark.value]: whiteSetGroup.value };
   whiteSetSearch.value = "";
   saveWhiteSets();
 });
 
 // ---- Confronto tra veterani (fase 3, 2026-12-07) ----------------------------
-// Colonne = veterani scelti (2-4, dal popup veterani in selezione multipla),
+// Colonne = veterani scelti (2-8, dal popup, dalla mappa o dall'inventario;
+// trascinabili, x per toglierle),
 // righe = spark in ordine di gioco: blu, rosa, verdi, white del set critico
-// (sempre tutte, "manca" se assenti), altre white (dietro la casella), gare.
+// (sempre tutte, lineetta se assenti; sottotitoli per gruppo), altre white (dietro la casella), gare.
 // Cella = stelle totali e portatori su 3 (veterano + 2 genitori) + probabilita'
 // (sparkRateValue, stessa formula del riepilogo in "Gestisci veterani").
 // Spark di scenario "+" (decisione utente 2026-12-07): riga separata sotto la
@@ -5877,7 +5945,7 @@ document.getElementById("white-set-add").addEventListener("click", () => {
 // include), ma non si generano sul futuro veterano e non aumentano la sua
 // probabilita' di avere la spark: "manca" e "completo" contano solo la base.
 const COMPARE_MIN = 2;
-const COMPARE_MAX = 4;
+const COMPARE_MAX = 8;
 const COMPARE_STORAGE_KEY = "uma-veteran-compare";
 const SCENARIO_PLUS_VARIANT = {
   21001: "21021", 21002: "21022", 21003: "21023", 21004: "21024", 21005: "21025",
@@ -5912,6 +5980,8 @@ function compareCell(ancestors, cat, ids) {
   return { carriers, stars: carriers.reduce((a, c) => a + c.stars, 0), holders: new Set(carriers.map(c => c.label)).size };
 }
 
+// Sezioni: [chiave, categoria, titolo, righe]. La chiave serve per l'ordine
+// trascinato e per le sezioni chiuse (localStorage).
 function compareRows(cols) {
   const names = {};
   const present = {};  // cat -> Set(id) presenti in almeno un veterano/genitore
@@ -5930,27 +6000,78 @@ function compareRows(cols) {
     return ids.sort((a, b) => rank(a) - rank(b) || names[`${cat}:${a}`].localeCompare(names[`${cat}:${b}`]));
   };
   const set = getCriticalWhiteSet();
-  const setIds = set ? set.sparks : [];
+  const groups = set ? groupedSetSparks(set) : [];
+  const showGroups = groups.some(([g]) => g !== "none");  // nessun gruppo = nessun sottotitolo
   const setRows = [];
-  setIds.forEach(id => {
-    const plus = SCENARIO_PLUS_VARIANT[id];
-    setRows.push({ cat: "white", label: names[`white:${id}`] || id, ids: [id], rateIds: plus ? [id, plus] : [id], critical: true, hasPlus: !!plus });
-    if (plus && present.white && present.white.has(plus)) {
-      setRows.push({ cat: "white", label: names[`white:${plus}`] || plus, ids: [plus], rateIds: null, plus: true });
-    }
+  groups.forEach(([group, ids]) => {
+    if (showGroups) setRows.push({ group });
+    ids.forEach(id => {
+      const plus = SCENARIO_PLUS_VARIANT[id];
+      setRows.push({ cat: "white", label: names[`white:${id}`] || id, ids: [id], rateIds: plus ? [id, plus] : [id], critical: true, hasPlus: !!plus });
+      if (plus && present.white && present.white.has(plus)) {
+        setRows.push({ cat: "white", label: names[`white:${plus}`] || plus, ids: [plus], rateIds: null, plus: true });
+      }
+    });
   });
+  const setIds = set ? set.sparks : [];
   const inSet = new Set(setIds.flatMap(id => [id, SCENARIO_PLUS_VARIANT[id]].filter(Boolean)));
   const sections = [
-    ["blue", t("spark_color_blue"), plain("blue", sorted("blue"))],
-    ["pink", t("spark_color_pink"), plain("pink", sorted("pink"))],
-    ["green", t("spark_color_green"), plain("green", sorted("green"))],
-    ["white", t("compare_section_white_set", { name: set ? set.name : "—" }), setRows],
+    ["blue", "blue", t("spark_color_blue"), plain("blue", sorted("blue"))],
+    ["pink", "pink", t("spark_color_pink"), plain("pink", sorted("pink"))],
+    ["green", "green", t("spark_color_green"), plain("green", sorted("green"))],
+    ["white_set", "white", t("compare_section_white_set", { name: set ? set.name : "—" }), setRows],
   ];
   if (veteranCompareOtherWhites.checked) {
-    sections.push(["white", t("compare_section_white_other"), plain("white", sorted("white").filter(id => !inSet.has(id)))]);
+    sections.push(["white_other", "white", t("compare_section_white_other"), plain("white", sorted("white").filter(id => !inSet.has(id)))]);
   }
-  sections.push(["race", t("spark_color_race"), plain("race", sorted("race"))]);
-  return sections.filter(([, , rows]) => rows.length);
+  sections.push(["race", "race", t("spark_color_race"), plain("race", sorted("race"))]);
+  const order = readStoredList(COMPARE_SECTION_ORDER_KEY);
+  const rank = key => { const i = order.indexOf(key); return i < 0 ? 99 : i; };
+  return sections.filter(([, , , rows]) => rows.length)
+    .map((s, i) => [s, i]).sort((a, b) => rank(a[0][0]) - rank(b[0][0]) || a[1] - b[1]).map(([s]) => s);
+}
+
+const COMPARE_SECTION_ORDER_KEY = "uma-compare-section-order";
+const COMPARE_COLLAPSED_KEY = "uma-compare-collapsed";
+
+function readStoredList(key) {
+  try { return JSON.parse(localStorage.getItem(key)) || []; } catch (err) { return []; }
+}
+
+function writeStoredList(key, list) {
+  try { localStorage.setItem(key, JSON.stringify(list)); } catch (err) { /* non bloccante */ }
+}
+
+// Sposta "from" al posto di "to" (prima se sale, dopo se scende).
+function moveInList(list, from, to) {
+  const out = list.filter(x => x !== from);
+  out.splice(list.indexOf(to), 0, from);
+  return out;
+}
+
+// Trascinamento nativo (HTML5 drag-and-drop) per colonne e sezioni del
+// confronto: "kind" impedisce di lasciare una colonna su una sezione.
+let compareDrag = null;
+function makeReorderable(el, kind, key, onMove) {
+  el.draggable = true;
+  el.addEventListener("dragstart", e => {
+    compareDrag = { kind, key };
+    e.dataTransfer.effectAllowed = "move";
+    e.dataTransfer.setData("text/plain", key);
+    el.classList.add("is-dragging");
+  });
+  el.addEventListener("dragend", () => { compareDrag = null; el.classList.remove("is-dragging"); });
+  el.addEventListener("dragover", e => {
+    if (!compareDrag || compareDrag.kind !== kind || compareDrag.key === key) return;
+    e.preventDefault();
+    el.classList.add("is-drop-target");
+  });
+  el.addEventListener("dragleave", () => el.classList.remove("is-drop-target"));
+  el.addEventListener("drop", e => {
+    e.preventDefault();
+    el.classList.remove("is-drop-target");
+    if (compareDrag && compareDrag.kind === kind && compareDrag.key !== key) onMove(compareDrag.key, key);
+  });
 }
 
 function renderVeteranCompare() {
@@ -5960,8 +6081,11 @@ function renderVeteranCompare() {
   switchHost.appendChild(buildSparkViewSwitch([["inh", "spark_view_inh"], ["run", "spark_view_run"]], sparkRateView,
     false, v => { sparkRateView = v; }));
   veteranCompareTable.innerHTML = "";
+  const legend = document.getElementById("veteran-compare-legend");
+  legend.innerHTML = ["cell", "rate", "ia", "ui"].map(k => `<p>${t(`compare_legend_${k}`)}</p>`).join("");
   const cols = veteranCompareIds.map(id => veteransCache.find(v => v.id === id)).filter(Boolean)
     .map(v => ({ v, ancestors: veteranAncestors(v) }));
+  legend.parentElement.hidden = cols.length < COMPARE_MIN || !whiteSets;
   if (cols.length < COMPARE_MIN || !whiteSets) {
     const p = document.createElement("p");
     p.className = "placeholder";
@@ -5970,15 +6094,33 @@ function renderVeteranCompare() {
     return;
   }
   const sections = compareRows(cols);
+  const collapsed = readStoredList(COMPARE_COLLAPSED_KEY);
   const table = document.createElement("table");
   table.className = "veteran-compare-matrix";
+  table.style.setProperty("--compare-cols", cols.length);
+  const colgroup = document.createElement("colgroup");
+  colgroup.innerHTML = `<col class="veteran-compare-label-col">` + `<col>`.repeat(cols.length);
+  table.appendChild(colgroup);
   const head = table.createTHead().insertRow();
   head.appendChild(document.createElement("th"));
-  const critical = sections.flatMap(([, , rows]) => rows).filter(r => r.critical);
+  const critical = sections.flatMap(([, , , rows]) => rows).filter(r => r.critical);
   cols.forEach(c => {
     const th = document.createElement("th");
     th.className = "veteran-compare-head";
+    th.title = t("compare_drag_column");
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "veteran-compare-remove";
+    remove.title = t("compare_remove");
+    remove.setAttribute("aria-label", `${t("compare_remove")}: ${c.v.name}`);
+    remove.textContent = "×";
+    remove.addEventListener("click", () => {
+      setVeteranCompareIds(veteranCompareIds.filter(id => id !== c.v.id));
+      renderVeteranCompare();
+    });
+    th.appendChild(remove);
     th.appendChild(buildPortraitWrap(c.v.character, c.v.card_id));
+    th.querySelectorAll("img").forEach(img => { img.draggable = false; });
     const name = document.createElement("span");
     name.className = "veteran-compare-name";
     name.textContent = c.v.name;
@@ -5993,26 +6135,53 @@ function renderVeteranCompare() {
       status.textContent = missing ? t("compare_set_missing", { count: missing }) : t("compare_set_complete");
       th.appendChild(status);
     }
+    makeReorderable(th, "column", c.v.id, (from, to) => {
+      setVeteranCompareIds(moveInList(veteranCompareIds, from, to));
+      renderVeteranCompare();
+    });
     head.appendChild(th);
   });
-  const body = table.createTBody();
-  sections.forEach(([cat, title, rows]) => {
+  sections.forEach(([key, cat, title, rows]) => {
+    const body = table.createTBody();
+    body.className = "veteran-compare-body";
+    body.dataset.cat = cat;
+    body.classList.toggle("is-collapsed", collapsed.includes(key));
     const sectionRow = body.insertRow();
     sectionRow.className = "veteran-compare-section";
+    sectionRow.title = t("compare_drag_section");
     const sc = sectionRow.insertCell();
     sc.colSpan = cols.length + 1;
-    const chip = document.createElement("span");
-    chip.className = "ace-slot-spark-chip";
-    chip.dataset.cat = cat;
-    chip.textContent = title;
-    sc.appendChild(chip);
+    const toggle = document.createElement("button");
+    toggle.type = "button";
+    toggle.className = "veteran-compare-section-toggle";
+    toggle.setAttribute("aria-expanded", String(!collapsed.includes(key)));
+    toggle.textContent = `${title} (${rows.filter(r => !r.group).length})`;
+    sc.appendChild(toggle);
+    sectionRow.addEventListener("click", () => {
+      const now = readStoredList(COMPARE_COLLAPSED_KEY);
+      writeStoredList(COMPARE_COLLAPSED_KEY, now.includes(key) ? now.filter(k => k !== key) : [...now, key]);
+      renderVeteranCompare();
+    });
+    makeReorderable(sectionRow, "section", key, (from, to) => {
+      writeStoredList(COMPARE_SECTION_ORDER_KEY, moveInList(sections.map(s => s[0]), from, to));
+      renderVeteranCompare();
+    });
     rows.forEach(r => {
       const tr = body.insertRow();
+      if (r.group) {
+        tr.className = "veteran-compare-group";
+        const gc = tr.insertCell();
+        gc.colSpan = cols.length + 1;
+        const span = document.createElement("span");
+        span.textContent = t(`white_group_${r.group}`);
+        gc.appendChild(span);
+        return;
+      }
       const label = tr.insertCell();
       label.className = "veteran-compare-label";
       label.textContent = r.label;
       // rate = % mostrata (con le + per la riga base); il verde segue la %
-      // mostrata, ma mai su una cella senza la spark della riga ("manca").
+      // mostrata, ma mai su una cella senza la spark della riga.
       const cells = cols.map(c => {
         const own = compareCell(c.ancestors, r.cat, r.ids);
         const shown = r.rateIds ? compareCell(c.ancestors, r.cat, r.rateIds).carriers : [];
@@ -6037,21 +6206,23 @@ function renderVeteranCompare() {
         const td = tr.insertCell();
         td.className = "veteran-compare-cell";
         if (best > 0 && !allSame && x.metric === best) td.classList.add("is-best");
+        const inner = document.createElement("span");
+        inner.className = "veteran-compare-cell-inner";
         if (x.own.stars === 0) {
-          td.textContent = r.critical ? t("compare_missing") : "—";
-          if (r.critical) td.classList.add("is-missing");
+          inner.appendChild(document.createTextNode("—"));
         } else {
           const count = document.createElement("span");
-          count.textContent = `${x.own.stars}★ · ${x.own.holders}/3`;
-          td.appendChild(count);
+          count.textContent = `${x.own.stars}★ ${x.own.holders}/3`;
+          inner.appendChild(count);
         }
         if (x.rate !== null) {
           const rate = document.createElement("span");
           rate.className = "spark-rate";
           rate.textContent = formatSparkRate(r.cat, x.rate);
           if (r.hasPlus) rate.title = t("compare_base_rate_title");
-          td.appendChild(rate);
+          inner.appendChild(rate);
         }
+        td.appendChild(inner);
       });
     });
   });
