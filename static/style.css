@@ -2860,12 +2860,12 @@ body[data-mode="veterans"] .hide-in-veterans { display: none !important; }
 
 .veteran-compare-matrix {
   table-layout: fixed;
-  width: max(100%, calc(13rem + var(--compare-cols) * 9.5rem));
+  width: max(100%, calc(15rem + var(--compare-cols) * 9.5rem));
   margin-top: 0;
   border-collapse: separate;
   border-spacing: 0;
 }
-.veteran-compare-label-col { width: 13rem; }
+.veteran-compare-label-col { width: 15rem; }
 
 .veteran-compare-matrix thead th {
   position: sticky;
@@ -2880,7 +2880,12 @@ body[data-mode="veterans"] .hide-in-veterans { display: none !important; }
   left: 0;
   z-index: 1;
   background: var(--bg-elevated);
-  overflow-wrap: anywhere;
+  /* Una spark = una riga: testo piu' piccolo, mai a capo; oltre la
+     colonna puntini e nome intero nel title. */
+  font-size: var(--fs-xs);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   border-left: 4px solid var(--section-accent, var(--border));
 }
 
@@ -2912,13 +2917,10 @@ body[data-mode="veterans"] .hide-in-veterans { display: none !important; }
 .veteran-compare-remove:hover { color: var(--danger-text); border-color: var(--border); }
 
 .veteran-compare-name,
-.veteran-compare-ia,
-.veteran-compare-status { display: block; }
+.veteran-compare-ia { display: block; }
 
 .veteran-compare-name { color: var(--text); font-size: var(--fs-sm); font-weight: 600; }
 .veteran-compare-ia { color: var(--text-muted); }
-.veteran-compare-status.is-complete { color: var(--spark-green-text); font-weight: 600; }
-.veteran-compare-status.is-missing { color: var(--danger-text); font-weight: 600; }
 
 /* Sezioni: ognuna e' un tbody col colore della sua categoria, sia nella
    riga d'intestazione sia nella striscia a sinistra delle sue righe. */
@@ -2949,6 +2951,8 @@ body[data-mode="veterans"] .hide-in-veterans { display: none !important; }
   font-weight: 700;
   cursor: pointer;
 }
+/* Niente sfondo del button:hover globale (3b, 2026-12-12). */
+.veteran-compare-section-toggle:hover { background: none; }
 .veteran-compare-section-toggle::before {
   content: "▾";
   display: inline-block;
@@ -2971,7 +2975,6 @@ body[data-mode="veterans"] .hide-in-veterans { display: none !important; }
   font-size: var(--fs-2xs);
   color: var(--text-muted);
 }
-.veteran-compare-tag.is-missing { color: var(--danger-text); }
 
 /* Cella: stelle/portatori e % sulla stessa riga se la colonna ci sta,
    altrimenti vanno a capo. */

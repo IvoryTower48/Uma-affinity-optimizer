@@ -278,7 +278,6 @@ const I18N = {
     history_tree_delete: "Elimina albero",
     compare_section_white_set: "White critiche · {name}",
     compare_section_white_other: "Altre white",
-    compare_absent_all: "assente in tutti",
     compare_set_complete: "set completo",
     compare_set_missing: "mancano {count}",
     compare_plus_note: "non generabile",
@@ -700,7 +699,6 @@ const I18N = {
     history_tree_delete: "Delete tree",
     compare_section_white_set: "Critical whites · {name}",
     compare_section_white_other: "Other whites",
-    compare_absent_all: "missing in all",
     compare_set_complete: "set complete",
     compare_set_missing: "{count} missing",
     compare_plus_note: "not generated",
@@ -5937,7 +5935,7 @@ document.getElementById("white-set-add").addEventListener("click", () => {
 // Colonne = veterani scelti (2-8, dal popup, dalla mappa o dall'inventario;
 // trascinabili, x per toglierle),
 // righe = spark in ordine di gioco: blu, rosa, verdi, white del set critico
-// (sempre tutte, lineetta se assenti; sottotitoli per gruppo), altre white (dietro la casella), gare.
+// (sempre tutte, lineetta se assenti; ordinate e con sottotitolo per gruppo), altre white (dietro la casella), gare.
 // Cella = stelle totali e portatori su 3 (veterano + 2 genitori) + probabilita'
 // (sparkRateValue, stessa formula del riepilogo in "Gestisci veterani").
 // Spark di scenario "+" (decisione utente 2026-12-07): riga separata sotto la
@@ -6103,7 +6101,6 @@ function renderVeteranCompare() {
   table.appendChild(colgroup);
   const head = table.createTHead().insertRow();
   head.appendChild(document.createElement("th"));
-  const critical = sections.flatMap(([, , , rows]) => rows).filter(r => r.critical);
   cols.forEach(c => {
     const th = document.createElement("th");
     th.className = "veteran-compare-head";
@@ -6128,13 +6125,6 @@ function renderVeteranCompare() {
     ia.className = "veteran-compare-ia";
     ia.textContent = `IA ${c.v.affinity ? c.v.affinity.total : 0}`;
     th.append(name, ia);
-    if (critical.length) {
-      const missing = critical.filter(r => compareCell(c.ancestors, "white", r.ids).stars === 0).length;
-      const status = document.createElement("span");
-      status.className = "veteran-compare-status" + (missing ? " is-missing" : " is-complete");
-      status.textContent = missing ? t("compare_set_missing", { count: missing }) : t("compare_set_complete");
-      th.appendChild(status);
-    }
     makeReorderable(th, "column", c.v.id, (from, to) => {
       setVeteranCompareIds(moveInList(veteranCompareIds, from, to));
       renderVeteranCompare();
@@ -6180,6 +6170,7 @@ function renderVeteranCompare() {
       const label = tr.insertCell();
       label.className = "veteran-compare-label";
       label.textContent = r.label;
+      label.title = r.label;
       // rate = % mostrata (con le + per la riga base); il verde segue la %
       // mostrata, ma mai su una cella senza la spark della riga.
       const cells = cols.map(c => {
@@ -6193,11 +6184,6 @@ function renderVeteranCompare() {
         tag.className = "veteran-compare-tag";
         tag.textContent = t("compare_plus_note");
         label.title = t("compare_plus_title");
-        label.appendChild(tag);
-      } else if (r.critical && cells.every(x => x.own.stars === 0)) {
-        const tag = document.createElement("span");
-        tag.className = "veteran-compare-tag is-missing";
-        tag.textContent = t("compare_absent_all");
         label.appendChild(tag);
       }
       const best = Math.max(...cells.map(x => x.metric));
