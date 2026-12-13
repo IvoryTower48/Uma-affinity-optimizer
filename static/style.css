@@ -1936,6 +1936,9 @@ details.collapsible-list { margin-top: var(--space-4); }
 .spark-row { display: flex; align-items: center; gap: var(--space-1); }
 .spark-row select { min-width: 110px; }
 .spark-row input { width: 4rem; }
+/* Righe compilate + una sola vuota: le altre vuote compaiono man mano.
+   Solo le vuote si nascondono, quindi nessun valore resta invisibile. */
+.spark-row:has(option[value=""]:checked) ~ .spark-row:has(option[value=""]:checked) { display: none; }
 .spark-star-suffix { color: var(--gold-text); }
 
 .spark-cycle-summary { font-size: var(--fs-xs); color: var(--text-faint); margin-top: var(--space-1); }
@@ -2377,6 +2380,15 @@ details.collapsible-list { margin-top: var(--space-4); }
 .veteran-pick .portrait-wrap { width: 48px; height: 48px; font-size: var(--fs-xs); }
 
 .veteran-pick .veteran-score { margin: 0; font-size: var(--fs-sm); }
+
+.veteran-pick-name {
+  max-width: 100%;
+  font-size: var(--fs-xs);
+  line-height: 1.2;
+  color: var(--text-muted);
+  text-align: center;
+  overflow-wrap: anywhere;  /* intero: la fine (#numero) distingue le copie */
+}
 
 .veteran-pick-pink {
   width: 100%;

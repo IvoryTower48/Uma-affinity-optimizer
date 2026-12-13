@@ -1193,7 +1193,10 @@ document.addEventListener("click", (event) => {
   closeSettingsPanel();
 });
 document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape" && !settingsPanel.hidden) closeSettingsPanel();
+  if (event.key !== "Escape") return;
+  if (!settingsPanel.hidden) return closeSettingsPanel();
+  // Popup: Esc = clic fuori dal riquadro (ogni modal-overlay lo gestisce gia').
+  [...document.querySelectorAll(".modal-overlay:not([hidden])")].pop()?.click();
 });
 
 // --- Persistenza tra sessioni (2026-07-30) ---------------------------------
@@ -6264,6 +6267,10 @@ function buildVeteranPick(v) {
   pick.appendChild(buildPortraitWrap(v.character, v.card_id));
   const costumeTag = buildCostumeTag(v.card_id);
   if (costumeTag) pick.appendChild(costumeTag);
+  const name = document.createElement("span");
+  name.className = "veteran-pick-name";
+  name.textContent = v.name;
+  pick.appendChild(name);
   pick.appendChild(buildVeteranScore(v));
   (v.pink_sparks || []).forEach(s => {
     const pink = document.createElement("span");
