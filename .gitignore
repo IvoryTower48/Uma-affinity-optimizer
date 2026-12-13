@@ -50,3 +50,4 @@ data/critical_white_sets.json
 # Alberi salvati della cronologia veterani (personale)
 data/history_trees.json
 data/veteran_keep.json
+HANDOFF.full-*.md
