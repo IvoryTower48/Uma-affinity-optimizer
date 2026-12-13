@@ -6,7 +6,9 @@ Tool per trovare e pianificare "legacy loop" (gruppi chiusi di umamusume
 che si allenano a vicenda come genitori/nonni) in Umamusume Pretty Derby:
 top-4 compatibili con un personaggio, miglior loop a 5, loop con genitore
 in prestito (rental loop: ruotano solo 3 personaggi posseduti attorno a un
-"anchor" sempre affittato), pianificazione delle pink spark (Aptitude
+"anchor" sempre affittato), piano degli ace (PvP: genitori e nonni di fino
+a 3 ace), confronto dei veterani (quali tenere: matrice delle spark,
+mappa della cronologia dei loop, inventario), pianificazione delle pink spark (Aptitude
 Inheritance, con anteprima live dell'effetto sul loop), timeline delle
 carriere, salvataggio/caricamento di un'intera sessione, esportazione PDF
 illustrata, una tabella di probabilità di vittoria per l'independent
@@ -42,13 +44,14 @@ CONNESSIONE A INTERNET
 --------------
 Non obbligatoria per usare il programma. I ritratti dei personaggi e le
 targhe delle gare (usati nella UI e nel PDF esportato) sono gia' inclusi
-in questo pacchetto. la rete serve solo per due cose opzionali:
+in questo pacchetto. La rete serve solo per tre cose opzionali:
 - scaricare le immagini di eventuali personaggi/gare nuovi non ancora
   presenti nel pacchetto — se manca la rete, il programma li sostituisce
   automaticamente con un segnaposto, senza errori;
 - l'aggiornamento automatico dei dati (nuovi personaggi/gare) è
   DISATTIVATO di default: si attiva a mano dal pannello Impostazioni
-  (icona ingranaggio) dentro il programma, se lo desideri.
+  (icona ingranaggio) dentro il programma, se lo desideri;
+- i genitori in prestito da uma.moe, con la tua chiave API personale.
 
 ====================================================
  Crediti
@@ -59,5 +62,9 @@ mee1080 (https://github.com/mee1080) e la sua repository Umaishow per mantenere 
 Gametora e il suo server Discord per aver fornito supporto, spiegazioni sul calcolo delle affinità e le illustrazioni.
 
 uma.guide (https://uma.guide) per le targhe delle gare usate nella griglia timeline e nel PDF esportato.
+
+uma.moe (https://uma.moe) per i dati dei genitori in prestito, i nomi dei personaggi, l'abbinamento delle G1 e le tabelle di affinità usate per il controllo incrociato.
+
+werseter e umadump (https://github.com/werseter/umadump) per l'export dei veterani che il tool sa importare.
 
 Ogni riga di questo codice è stata scritta da una IA, supervisionata e gestita passo dopo passo da IvoryTower48 (in game: Arnit, Trainer ID 600 621 108 642).

@@ -5,13 +5,16 @@
 The purpose of this tool is to help planning for "legacy loops" (closed
 groups of characters that become each others' parents and grandparents)
 in Umamusume Pretty Derby.
-There are three main modes:
+There are five main modes:
 - top-4 compatibles with a chosen character (max affinity in first loop
   without degrading the other four steps);
 - best 5-loop for affinity (with the possibility of choosing multiple
   characters that must be in the loop);
 - rental loop, for the common case of a rented (never owned) "anchor"
-  parent: only 3 owned characters need to rotate instead of 5.
+  parent: only 3 owned characters need to rotate instead of 5;
+- plan aces (PvP): plan the parents and grandparents of up to 3 aces;
+- compare veterans: decide which of your veterans to keep (spark matrix,
+  history map of your loops, inventory).
 
 This tool also features pink spark planning (Aptitude Inheritance: simulate
 the aptitude boost from pink sparks and preview its effect on the loop live),
@@ -48,13 +51,14 @@ ABOUT INTERNET CONNECTION
 --------------
 Not required to use the program. Character portraits and race plaques
 (used in the UI and in the exported PDF) are already included in this
-package: internet access is only needed for two optional things:
+package: internet access is only needed for three optional things:
 - downloading images for any new characters/races not yet included in the
   package — if there is no connection, the program automatically falls
   back to a placeholder, with no errors;
 - automatic data updates (new characters/races) are DISABLED by default:
   turn it on manually from the Settings panel (gear icon) inside the
-  program, if you want to.
+  program, if you want to;
+- borrowed parents from uma.moe, with your personal uma.moe API key.
 
 ====================================================
  Credits
@@ -69,8 +73,11 @@ affinity computation explanation, and downloadable illustrations.
 uma.guide (https://uma.guide) for the race plaque illustrations used in
 the timeline grid and in the PDF export.
 
-umapyoi.net (https://umapyoi.net) for Japanese-server release dates, used
-to order characters still pending a Global release.
+uma.moe (https://uma.moe) for borrowed parents' data, character names,
+G1 race mapping and the affinity tables used for the cross-check.
 
-Each line of Python code has been written by an AI, supervised and micromanaged by IvoryTower48 (in game: Arnit, Trainer ID 600 621 108 642).
+werseter and umadump (https://github.com/werseter/umadump) for the veteran
+export this tool can import.
+
+Each line of code has been written by an AI, supervised and micromanaged by IvoryTower48 (in game: Arnit, Trainer ID 600 621 108 642).
 
