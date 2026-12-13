@@ -3,7 +3,7 @@
 The purpose of this tool is to help planning for "legacy loops" (closed 
 groups of characters that become each others' parents and grandparents) 
 in Umamusume Pretty Derby.
-There are four main modes: 
+There are five main modes: 
 - top-4 compatibles with a chosen character (max affinity in first loop
   without degrading the other four steps);
 - best 5-loop for affinity (with the possibility of choosing multiple
@@ -14,7 +14,11 @@ There are four main modes:
   all characters or among your veterans;
 - plan aces (PvP): plan the parents and grandparents of up to 3 aces,
   choosing them yourself or letting the tool suggest them, and see the
-  resulting affinity.
+  resulting affinity;
+- compare veterans: decide which veterans to keep, with a side-by-side
+  spark matrix (up to 8 veterans, against a set of white sparks you care
+  about), a history map of your veterans' generations and loops, and an
+  inventory with Keep/Discard labels.
 
 This tool also features:
 - owned-character selection with a portrait grid (modern layout) or
@@ -60,10 +64,11 @@ This tool also features:
 All of the above is configurable from the in-app Settings panel: UI language
 (English/Italian), light/dark theme, modern/classic layout, per-category
 minimum aptitude thresholds, the auto-update toggle, a custom
-meta-parent list, and the uma.moe API key.
+meta-parent list, the uma.moe API key, and an affinity check against
+uma.moe's tables.
 
 At the moment this tool supports English and Italian, and the .exe can
-be ran only in Windows without requiring any installation.
+be run only in Windows without requiring any installation.
 
 ## The Simple Way to Use this Tool
 
@@ -85,7 +90,7 @@ running the .exe file provided. As for the .exe, closing the browser tab
 will automatically stop the local server in the background.
 
 If, for any reason, you'd like to modify this tool, you can compile the .exe
-using`build_exe.bat`(requires`pip install pyinstaller`only for this step).
+using `build_exe.bat` (requires `pip install pyinstaller` only for this step).
 
 ## Structure
 
@@ -110,13 +115,14 @@ inspiration.py           pink spark inspiration-chance formulas (category/stars 
 independent_training.py  pure win-probability formula (aptitude + consecutive-race
                          fatigue) and exhaustive occurrence search for recurring
                          races; additive only, never changes the affinity/loop score
-timeline.py              race caledndar/timeline for the looping characters
+timeline.py              race calendar/timeline for the looping characters
 pdf_export.py            illustrated PDF export of the finished loop (character portraits,
                          race plaques, genealogy trees)
 veterans.py              veteran library (data/veterans.json) and umadump import sync rules
 veterans_gametora.py     veteran import/export in Gametora's backup format
 veterans_umadump.py      reads umadump's trained_chara_data.json (pure functions)
 veterans_umamoe.py       reads borrowed parents from uma.moe
+check_affinity_umamoe.py compares this tool's affinity with uma.moe's (button in Settings)
 app.py                   local Flask server (UI)
 templates/               HTML page for the UI
 static/                  CSS and JS for the UI
@@ -126,7 +132,7 @@ data/                    dataset (see below)
 ## Datasets in data/
 
 - `character_ids.csv`, `id_weights.csv` — to compute base affinity
-- `aptitudes.xlsx` — base aptitudes for a character (and variants, if at least one aptude differs)
+- `aptitudes.xlsx` — base aptitudes for a character (and variants, if at least one aptitude differs)
 - `races.xlsx`, `race_gametora_ids.json` — race metadata
 - `mandatory_races.xlsx` — mandatory career races for each character (filled
   automatically from Gametora for new characters; rows sharing a `Choice` label
@@ -141,6 +147,8 @@ data/                    dataset (see below)
 - `gametora_tid_map.json`, `gametora_tid_fallback_map.json`, `gametora_tid_names.json` —
   mapping between Gametora Collection Tracker card IDs and this tool's character IDs,
   used by the owned-character import/export feature
+- `critical_white_presets.json` — default sets of white sparks (Front, Pace,
+  Late, End) for the veteran comparison
 
 `data/image_cache/` (character portraits and race plaques) are not included
 in the repository: this folder will fill itself the first time it's requested
@@ -151,7 +159,9 @@ A few more files under `data/` are runtime settings, not part of the curated
 dataset above: `veterans.json` (your veterans), `meta_parents.json` (custom
 meta-parent list), `update_settings.json` (auto-update toggle and uma.moe API key),
 `extra_suffixes.json` (variant suffixes discovered
-automatically), `.update_state.json` (auto-update
+automatically), `critical_white_sets.json`, `history_trees.json` and
+`veteran_keep.json` (your white-spark sets, saved history trees and
+Keep/Discard labels), `.update_state.json` (auto-update
 timestamp), and `update_backups/` (timestamped backup before every automatic
 write to the datasets above). None of these need to exist for the tool to work.
 
@@ -161,7 +171,7 @@ write to the datasets above). None of these need to exist for the tool to work.
   only if the time slot is not occupied with a different mandatory race; in `mant`
   there are no calendar constraints to account for, just aptitude thresholds.
 - **`best_loop`** works as a research that considers ALL possible sets of 5 unique umas,
-  and computes inidividual and overall affninity for each. It's more useful if
+  and computes individual and overall affinity for each. It's more useful if
   1+ characters are selected, since the program restricts the pool size to avoid
   unnecessary computations (pool size 20 by default).
 - **`rental_loop`**: plans around a fixed "anchor" parent that is rented
@@ -215,7 +225,14 @@ affinity computation clarification, and downloadable illustrations.
 [uma.guide](https://uma.guide) for the race plaque illustrations used in the
 timeline grid and in the PDF export.
 
-Each line of Python code has been written by an AI, supervised and micromanaged by IvoryTower48 (in game: Arnit, Trainer ID 600 621 108 642).
+[uma.moe](https://uma.moe) for borrowed parents' data (via each user's own
+API key), character names, G1 race mapping and the affinity tables used
+for the cross-check.
+
+[werseter](https://github.com/werseter) and [umadump](https://github.com/werseter/umadump)
+for the veteran export this tool can import.
+
+Each line of code has been written by an AI, supervised and micromanaged by IvoryTower48 (in game: Arnit, Trainer ID 600 621 108 642).
 
 ## Additional notes
 This is my most serious attempt at learning how to work with AI and its limits and capabilities.
