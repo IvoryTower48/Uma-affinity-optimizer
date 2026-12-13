@@ -286,10 +286,11 @@ const I18N = {
     compare_legend_title: "Legenda",
     compare_mode_inspiration: "Ispirazione",
     compare_mode_career: "Fine carriera",
-    compare_legend_career: "<b>Fine carriera</b> (solo white): probabilità di generare la spark sul nuovo veterano comprando la skill bianca (20%), ◎ (25%) o dorata (40%), × 1,1 per ogni portatore della spark tra genitori e nonni. <b>solo</b> = contano solo questo veterano e i suoi 2 genitori; <b>+1/+2/+3</b> = l'altro genitore e i suoi 2 genitori la portano 1, 2 o 3 volte. Le stelle non contano, le versioni + nemmeno.",
+    compare_legend_career: "<b>Fine carriera</b> (white e gare): probabilità di generare la spark sul nuovo veterano comprando la skill bianca (20%), ◎ (25%) o dorata (40%), o vincendo la gara (20%), × 1,1 per ogni portatore della spark tra genitori e nonni. <b>solo</b> = contano solo questo veterano e i suoi 2 genitori; <b>+1/+2/+3</b> = l'altro genitore e i suoi 2 genitori la portano 1, 2 o 3 volte. Le stelle non contano, le versioni + nemmeno.",
     compare_gen_solo: "solo",
     compare_level_white: "bianca",
     compare_level_gold: "oro",
+    compare_level_race: "vinta",
     compare_gen_title: "{level}, portatori {count}: {rate}",
     compare_legend_cell: "<b>3★ 2/3</b>: stelle totali della spark (veterano + i suoi 2 genitori) e quanti dei 3 la portano.",
     compare_legend_rate: "<b>%</b>: probabilità di ottenerla, per carriera o per ispirazione secondo l'interruttore. Per le blu: numero atteso di spark.",
@@ -714,10 +715,11 @@ const I18N = {
     compare_legend_title: "Legend",
     compare_mode_inspiration: "Inspiration",
     compare_mode_career: "End of career",
-    compare_legend_career: "<b>End of career</b> (whites only): chance of generating the spark on the new veteran by buying the white skill (20%), ◎ (25%) or gold (40%), × 1.1 for each carrier of the spark among parents and grandparents. <b>solo</b> = only this veteran and its 2 parents count; <b>+1/+2/+3</b> = the other parent and its 2 parents carry it 1, 2 or 3 times. Stars do not count, nor do the + versions.",
+    compare_legend_career: "<b>End of career</b> (whites and races): chance of generating the spark on the new veteran by buying the white skill (20%), ◎ (25%) or gold (40%), or by winning the race (20%), × 1.1 for each carrier of the spark among parents and grandparents. <b>solo</b> = only this veteran and its 2 parents count; <b>+1/+2/+3</b> = the other parent and its 2 parents carry it 1, 2 or 3 times. Stars do not count, nor do the + versions.",
     compare_gen_solo: "solo",
     compare_level_white: "white",
     compare_level_gold: "gold",
+    compare_level_race: "won",
     compare_gen_title: "{level}, carriers {count}: {rate}",
     compare_legend_cell: "<b>3★ 2/3</b>: total stars of the spark (veteran + its 2 parents) and how many of the 3 carry it.",
     compare_legend_rate: "<b>%</b>: chance of getting it, per career or per inspiration depending on the switch. For blues: expected number of sparks.",
@@ -6044,7 +6046,7 @@ function compareRows(cols) {
 }
 
 const COMPARE_SECTION_ORDER_KEY = "uma-compare-section-order";
-// Generazione a fine carriera (3b.f, regole dell'utente 2026-12-13):
+// Generazione a fine carriera (3b.f, regole dell'utente 2026-12-13), white e gare:
 // base_rate * 1.1^lineage_count, base 20% bianca / 25% ◎ / 40% oro;
 // lineage_count = portatori della spark base (stelle e versioni + escluse).
 // Livelli disponibili da spark_skill.json ("mid"/"gold", vedi data_updater).
@@ -6054,9 +6056,11 @@ const GEN_EXTRA = [0, 1, 2, 3];  // 0 = solo il veterano, poi +1/+2/+3 dall'altr
 let compareMode = "inspiration";
 try { compareMode = localStorage.getItem(COMPARE_MODE_KEY) || "inspiration"; } catch (err) { /* resta ispirazione */ }
 
-function buildGenerationGrid(sparkId, carriers) {
-  const info = sparkCatalog.white.find(s => s.id === sparkId) || {};
-  const levels = GEN_BASE_RATES.filter(([lv]) => lv === "white" || info[lv]);
+// Gare (utente 2026-12-13): stessa base della white (20%), un solo livello.
+function buildGenerationGrid(cat, sparkId, carriers) {
+  const info = cat === "white" ? (sparkCatalog.white.find(s => s.id === sparkId) || {}) : {};
+  const levels = GEN_BASE_RATES.filter(([lv]) => lv === "white" || info[lv])
+    .map(([lv, base]) => [cat === "race" ? "race" : lv, base]);
   const grid = document.createElement("table");
   grid.className = "veteran-compare-gen";
   const head = grid.insertRow();
@@ -6229,7 +6233,7 @@ function renderVeteranCompare() {
         const own = compareCell(c.ancestors, r.cat, r.ids);
         const shown = r.rateIds ? compareCell(c.ancestors, r.cat, r.rateIds).carriers : [];
         const rate = shown.length ? sparkRateValue(r.cat, shown) : null;
-        const gen = career && r.cat === "white";
+        const gen = career && (r.cat === "white" || r.cat === "race");
         return { own, rate, metric: own.stars === 0 ? 0 : gen ? own.holders : (rate ?? own.stars) };
       });
       if (r.plus) {
@@ -6245,8 +6249,8 @@ function renderVeteranCompare() {
         const td = tr.insertCell();
         td.className = "veteran-compare-cell";
         if (best > 0 && !allSame && x.metric === best) td.classList.add("is-best");
-        if (career && r.cat === "white" && !r.plus) {
-          td.appendChild(buildGenerationGrid(r.ids[0], x.own.holders));
+        if (career && (r.cat === "white" || r.cat === "race") && !r.plus) {
+          td.appendChild(buildGenerationGrid(r.cat, r.ids[0], x.own.holders));
           return;
         }
         const inner = document.createElement("span");
