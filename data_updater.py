@@ -73,7 +73,7 @@ from pathlib import Path
 
 import requests
 from config import KNOWN_SUFFIXES, META_PARENTS
-from data_loader import load_races, read_csv_rows, read_xlsx_rows, write_csv_rows, write_xlsx_rows
+from data_loader import load_base_affinity_data, load_races, read_csv_rows, read_xlsx_rows, write_csv_rows, write_xlsx_rows
 from naming import base_character
 
 SOURCE_KT_URL = (
@@ -142,23 +142,6 @@ def parse_source_kt(text: str):
     return chara_map, relation_map
 
 
-def load_character_ids_csv(path: Path):
-    """dict[nome_jp] = [id,...] (int), dall'esistente character_ids.csv."""
-    result = {}
-    with open(path, encoding="utf-8-sig", newline="") as f:
-        for row in csv.DictReader(f):
-            result.setdefault(row["character"], []).append(int(row["id"]))
-    return result
-
-
-def load_id_weights_csv(path: Path):
-    result = {}
-    with open(path, encoding="utf-8-sig", newline="") as f:
-        for row in csv.DictReader(f):
-            result[int(row["id"])] = int(row["weight"])
-    return result
-
-
 def diff_character_ids(existing: dict, incoming: dict):
     """Ritorna (nuovi_personaggi, id_aggiuntivi_per_esistenti).
     nuovi_personaggi: dict[nome_jp] = [id,...] per personaggi mai visti.
@@ -190,13 +173,9 @@ def diff_id_weights(existing: dict, incoming: dict):
 # Nomi interni e suffissi di variante
 # ---------------------------------------------------------------------------
 
-def _slugify(name: str, sep: str) -> str:
-    slug = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode()
-    return re.sub(r"[^a-zA-Z0-9]+", sep, slug).strip(sep).lower()
-
-
 def internal_character_slug(english_name: str) -> str:
-    return _slugify(english_name, "_")
+    slug = unicodedata.normalize("NFKD", english_name).encode("ascii", "ignore").decode()
+    return re.sub(r"[^a-zA-Z0-9]+", "_", slug).strip("_").lower()
 
 
 def epithet_to_suffix(epithet: str) -> str:
@@ -874,10 +853,6 @@ def _build_spark_list(entries: list, name_ja_fallback: bool = False) -> list:
     return result
 
 
-def build_spark_race_list(factors: dict) -> list:
-    return _build_spark_list(factors.get("race", []))
-
-
 def build_spark_skill_list(factors: dict, skills: list | None = None) -> list:
     """Con 'skills' (skills.json di Gametora) ogni white spark riceve anche
     "mid": True se la skill ha il livello intermedio (◎) e "gold": True se ha
@@ -945,10 +920,6 @@ def _write_json_if_changed(path: Path, data, sort_keys=True) -> bool:
     return True
 
 
-def _load_character_info(path: Path) -> list:
-    return read_csv_rows(path)
-
-
 def _load_aptitudes(path: Path) -> list:
     return [{k: "" if v is None else str(v) for k, v in row.items()} for row in read_xlsx_rows(path)]
 
@@ -991,9 +962,8 @@ def run_update(data_dir: str) -> dict:
     character_info_path = data_dir / "character_info.csv"
     aptitudes_path = data_dir / "aptitudes.xlsx"
 
-    existing_chara = load_character_ids_csv(character_ids_path)
-    existing_weights = load_id_weights_csv(id_weights_path)
-    character_info = _load_character_info(character_info_path)
+    existing_chara, existing_weights = load_base_affinity_data(data_dir)  # {nome_jp: {id}}, {id: peso}
+    character_info = read_csv_rows(character_info_path)
     aptitudes = _load_aptitudes(aptitudes_path)
 
     new_characters, added_ids = diff_character_ids(existing_chara, incoming_chara)
@@ -1067,7 +1037,7 @@ def run_update(data_dir: str) -> dict:
     # la data (i loro dati non cambiano una volta rilasciati -- regola
     # esplicita dell'utente).
     # (rilegge da disco cosi' da includere i personaggi appena aggiunti sopra)
-    character_info = _load_character_info(character_info_path)
+    character_info = read_csv_rows(character_info_path)
     if cards is not None:
         pending_check = check_pending_global_releases(character_info, cards, fetch_umamoe_costume_names,
                                                       _aptitudes_by_character(_load_aptitudes(aptitudes_path)))
@@ -1148,7 +1118,7 @@ def run_update(data_dir: str) -> dict:
     # era raggiungibile ('cards' None).
     report["gametora_tid_map_updated"] = False
     if cards is not None:
-        character_info = _load_character_info(character_info_path)  # rilegge per includere eventuali variant/date aggiunte sopra
+        character_info = read_csv_rows(character_info_path)  # rilegge per includere eventuali variant/date aggiunte sopra
         tid_map = build_gametora_tid_map(character_info, cards)
         report["gametora_tid_map_updated"] = _write_json_if_changed(data_dir / "gametora_tid_map.json", tid_map)
         fallback_map = build_gametora_tid_fallback_map(character_info, cards, tid_map)
@@ -1171,7 +1141,7 @@ def run_update(data_dir: str) -> dict:
                 # senza skills.json si tiene il catalogo white gia' salvato
                 # (coi livelli), invece di riscriverlo senza
                 skills = None
-            lists = {"spark_race.json": build_spark_race_list(factors), **build_extra_spark_lists(factors)}
+            lists = {"spark_race.json": _build_spark_list(factors.get("race", [])), **build_extra_spark_lists(factors)}
             if skills is not None:
                 lists["spark_skill.json"] = build_spark_skill_list(factors, skills)
             for filename, spark_list in lists.items():

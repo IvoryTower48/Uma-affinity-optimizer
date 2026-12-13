@@ -205,7 +205,9 @@ select, input[type="number"], input[type="text"], input[type="search"] {
   border-bottom: 1px solid var(--border);
 }
 
-.topbar-brand {
+.topbar-brand,
+.topbar-actions,
+.owned-sort-row {
   display: flex;
   align-items: center;
   gap: var(--space-3);
@@ -491,7 +493,10 @@ select, input[type="number"], input[type="text"], input[type="search"] {
   margin-bottom: var(--space-2);
 }
 
-.ace-condition-controls {
+.ace-condition-controls,
+.veteran-filter-add,
+.white-set-row,
+.white-set-add-row {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
@@ -973,7 +978,8 @@ select, input[type="number"], input[type="text"], input[type="search"] {
 .owned-toggle[aria-expanded="false"] .owned-toggle-chevron { transform: rotate(-90deg); }
 .owned-toggle:hover .owned-toggle-chevron { color: var(--primary-text); }
 
-.owned-body {
+.owned-body,
+.veterans-gametora-buttons {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
@@ -1085,7 +1091,8 @@ input[type="checkbox"] {
   gap: var(--space-2);
 }
 
-.min-aptitude-selects > div {
+.min-aptitude-selects > div,
+.aptitude-override-row {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1097,7 +1104,8 @@ input[type="checkbox"] {
   color: var(--text-muted);
 }
 
-.min-aptitude-selects select {
+.min-aptitude-selects select,
+.aptitude-override-select {
   width: 3.6rem;
   padding: var(--space-2) var(--space-1);
   text-align: center;
@@ -1134,13 +1142,6 @@ input[type="checkbox"] {
   gap: var(--space-2);
 }
 
-.aptitude-override-row {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.15rem;
-}
-
 .aptitude-override-row > span:first-child {
   font-size: var(--fs-xs);
   color: var(--text-muted);
@@ -1161,12 +1162,6 @@ input[type="checkbox"] {
   background: var(--bg-sunken);
   color: var(--text-muted);
   font-weight: 700;
-}
-
-.aptitude-override-select {
-  width: 3.6rem;
-  padding: var(--space-2) var(--space-1);
-  text-align: center;
 }
 
 .gp-suggestions-table {
@@ -1214,12 +1209,6 @@ input[type="checkbox"] {
 .affinity-unknown, .genealogy-node-unknown {
   color: var(--text-muted);
   font-style: italic;
-}
-
-.owned-sort-row {
-  display: flex;
-  gap: var(--space-3);
-  align-items: center;
 }
 
 /* Bottoni a 3 livelli:
@@ -1316,14 +1305,16 @@ input[type="checkbox"] {
   color: var(--text-muted);
 }
 
-.save-load-buttons {
+.save-load-buttons,
+.veteran-compare-toolbar {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: var(--space-3);
 }
 
-.pdf-export-status {
+.pdf-export-status,
+.it-mandatory-badge {
   font-size: var(--fs-xs);
   color: var(--text-muted);
   font-style: italic;
@@ -1469,7 +1460,8 @@ th {
   background: var(--bg-sunken);
 }
 
-.debug-box > summary {
+.debug-box > summary,
+details.collapsible-list summary {
   cursor: pointer;
   color: var(--primary-text);
   font-weight: 700;
@@ -1479,13 +1471,6 @@ th {
 .debug-box h3:first-of-type { margin-top: var(--space-3); }
 
 details.collapsible-list { margin-top: var(--space-4); }
-
-details.collapsible-list summary {
-  cursor: pointer;
-  color: var(--primary-text);
-  font-size: var(--fs-base);
-  font-weight: 700;
-}
 
 /* Rientro per le sotto-sezioni REALMENTE annidate dentro le due "macro"
    sezioni (Independent training / Debug mode details) -- solo i figli
@@ -1929,12 +1914,6 @@ details.collapsible-list summary {
   color: var(--danger-text);
 }
 
-.it-mandatory-badge {
-  font-size: var(--fs-xs);
-  color: var(--text-muted);
-  font-style: italic;
-}
-
 .spark-aptitude-preview {
   font-size: var(--fs-sm);
   color: var(--text-muted);
@@ -2167,7 +2146,8 @@ details.collapsible-list summary {
   font-size: var(--fs-md);
 }
 
-.modal-intro {
+.modal-intro,
+.umamoe-key-status {
   margin: 0;
   font-size: var(--fs-xs);
   color: var(--text-muted);
@@ -2317,7 +2297,6 @@ details.collapsible-list summary {
 
 /* Popup veterani (selezione per il planner / consultazione): griglia di
    ritratti come i posseduti, con rango e pink spark al posto del nome. */
-.topbar-actions { display: flex; align-items: center; gap: var(--space-3); }
 .topbar-file-buttons { flex-wrap: nowrap; }
 
 /* Telefono: con Salva/Carica in topbar non ci sta tutto su una riga --
@@ -2340,13 +2319,6 @@ details.collapsible-list summary {
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-}
-
-.veteran-filter-add {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  align-items: center;
 }
 
 #veteran-filter-spark { flex: 1 1 200px; min-width: 0; }
@@ -2719,12 +2691,6 @@ button, .mode-tab-button, .lang-button, .theme-button, .layout-button,
 
 .umamoe-key-row input { flex: 1; min-width: 0; }
 
-.umamoe-key-status {
-  margin: 0;
-  font-size: var(--fs-xs);
-  color: var(--text-muted);
-}
-
 .umamoe-import-box { max-width: 460px; }
 
 .umamoe-trainer-input { width: 100%; box-sizing: border-box; }
@@ -2734,13 +2700,7 @@ button, .mode-tab-button, .lang-button, .theme-button, .layout-button,
 .veteran-wins summary { cursor: pointer; width: fit-content; }
 .veteran-wins p { margin: 0.2rem 0 0; }
 
-/* Popup veterani: due righe di bottoni, "Cancella" in fondo a destra. */
-.veterans-gametora-buttons {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
-
+/* Popup veterani: "Cancella" in fondo a destra. */
 .veteran-delete-selected { margin-left: auto; }
 
 /* Dettaglio veterano: personaggio, punteggio e affinita' sotto il nome. */
@@ -2780,18 +2740,11 @@ button, .mode-tab-button, .lang-button, .theme-button, .layout-button,
    Esegui, risultati e timeline -- spariscono e il riquadro prende la larghezza. */
 body[data-mode="veterans"] .hide-in-veterans { display: none !important; }
 
-.white-sets {
+.white-sets,
+#veterans-history-panel {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-}
-
-.white-set-row,
-.white-set-add-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  align-items: center;
 }
 
 .white-set-row select,
@@ -2816,13 +2769,6 @@ body[data-mode="veterans"] .hide-in-veterans { display: none !important; }
   margin-top: var(--space-4);
   padding-top: var(--space-4);
   border-top: 1px solid var(--border);
-}
-
-.veteran-compare-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3);
 }
 
 .checkbox-inline {
@@ -3018,7 +2964,6 @@ body[data-mode="veterans"] .hide-in-veterans { display: none !important; }
 
 /* Cronologia dei veterani: mappa SVG con zoom/trascinamento */
 #veterans-tabs { margin-bottom: var(--space-3); }
-#veterans-history-panel { display: flex; flex-direction: column; gap: var(--space-2); }
 #veterans-history-panel[hidden] { display: none; }
 .history-map {
   width: 100%;

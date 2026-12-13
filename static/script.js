@@ -1411,10 +1411,7 @@ function populateMinAptitudeSelects() {
   minAptitudeSelects.forEach(select => {
     select.innerHTML = "";
     GRADE_ORDER.forEach(grade => {
-      const opt = document.createElement("option");
-      opt.value = grade;
-      opt.textContent = grade;
-      select.appendChild(opt);
+      select.appendChild(new Option(grade, grade));
     });
     select.value = defaults[select.dataset.category] || "C";
   });
@@ -1477,6 +1474,18 @@ function ownedFilteredCharacterNames() {
 // i 5 "da includere" del loop e i 3 "gia' scelti" del rental. Gli altri
 // (Top-4, genitore in prestito e nonni, ace) restano sull'elenco completo.
 // Un personaggio scelto che non e' piu' posseduto viene tolto, con una nota.
+// Menu di personaggi: tiene la scelta se ancora presente, altrimenti la prima
+// voce. emptyLabel = voce vuota iniziale ("nessuno"/"automatico"); null =
+// nessuna voce vuota, quindi si ripiega sul primo nome (mai un menu vuoto).
+function fillCharacterSelect(select, names, emptyLabel) {
+  const current = select.value;
+  select.innerHTML = "";
+  if (emptyLabel !== null) select.appendChild(new Option(emptyLabel, ""));
+  names.forEach(name => select.appendChild(new Option(formatCharacterName(name), name)));
+  select.value = current;
+  if (select.selectedIndex < 0) select.selectedIndex = 0;
+}
+
 function populateOwnedOnlySelects() {
   const names = ownedFilteredCharacterNames();
   [[mustIncludeSelects, ".must-include-selects"], [rentalFixedSelects, ".rental-fixed-selects"]]
@@ -1484,15 +1493,8 @@ function populateOwnedOnlySelects() {
       let removed = 0;
       selects.forEach(select => {
         const current = select.value;
-        select.innerHTML = `<option value="">${t("opt_none")}</option>`;
-        names.forEach(name => {
-          const opt = document.createElement("option");
-          opt.value = name;
-          opt.textContent = formatCharacterName(name);
-          select.appendChild(opt);
-        });
-        if (current && !names.includes(current)) removed++;
-        select.value = names.includes(current) ? current : "";
+        fillCharacterSelect(select, names, t("opt_none"));
+        if (current && select.value !== current) removed++;
         fitSelectFont(select);
       });
       const container = document.querySelector(containerSelector);
@@ -1528,33 +1530,14 @@ function veteranPassesGlobalFilter(veteran) {
 function populateMustIncludeSelects() {
   const sortedNames = globalFilteredCharacterNames();
 
-  const fillWithNone = select => {
-    const current = select.value;
-    select.innerHTML = `<option value="">${t("opt_none")}</option>`;
-    sortedNames.forEach(name => {
-      const opt = document.createElement("option");
-      opt.value = name;
-      opt.textContent = formatCharacterName(name);
-      select.appendChild(opt);
-    });
-    select.value = current;
-    if (select.selectedIndex < 0) select.value = "";  // 'current' sparito (filtro Global): "nessuno"
-  };
+  const fillWithNone = select => fillCharacterSelect(select, sortedNames, t("opt_none"));
 
   populateOwnedOnlySelects();
   fillWithNone(rentalGpASelect);
   fillWithNone(rentalGpBSelect);
 
   // anchor: "(automatico)" (valore vuoto, default) o un personaggio, stesso universo degli altri
-  const currentAnchor = rentalAnchorSelect.value;
-  rentalAnchorSelect.innerHTML = `<option value="">${t("opt_auto")}</option>`;
-  sortedNames.forEach(name => {
-    const opt = document.createElement("option");
-    opt.value = name;
-    opt.textContent = formatCharacterName(name);
-    rentalAnchorSelect.appendChild(opt);
-  });
-  rentalAnchorSelect.value = sortedNames.includes(currentAnchor) ? currentAnchor : "";
+  fillCharacterSelect(rentalAnchorSelect, sortedNames, t("opt_auto"));
   updateRentalAutoState();
 
   // Ace: il primo e' obbligatorio (stesso schema dell'anchor sopra), gli
@@ -1564,28 +1547,8 @@ function populateMustIncludeSelects() {
   const [ace1Select, ace2Select, ace3Select] = aceCharacterSelects;
   fillWithNone(ace2Select);
   fillWithNone(ace3Select);
-  const currentAce1 = ace1Select.value;
-  ace1Select.innerHTML = "";
-  sortedNames.forEach(name => {
-    const opt = document.createElement("option");
-    opt.value = name;
-    opt.textContent = formatCharacterName(name);
-    ace1Select.appendChild(opt);
-  });
-  ace1Select.value = sortedNames.includes(currentAce1) ? currentAce1 : (sortedNames[0] || "");
-
-  aceSlotSelects.forEach(select => {
-    const current = select.value;
-    select.innerHTML = `<option value="">${t("opt_auto")}</option>`;
-    sortedNames.forEach(name => {
-      const opt = document.createElement("option");
-      opt.value = name;
-      opt.textContent = formatCharacterName(name);
-      select.appendChild(opt);
-    });
-    select.value = current;
-    if (select.selectedIndex < 0) select.value = "";  // 'current' sparito: "automatico"
-  });
+  fillCharacterSelect(ace1Select, sortedNames, null);
+  aceSlotSelects.forEach(select => fillCharacterSelect(select, sortedNames, t("opt_auto")));
 
   [...aceCharacterSelects, ...aceSlotSelects].forEach(fitSelectFont);
   scheduleAceRender();
@@ -1593,23 +1556,13 @@ function populateMustIncludeSelects() {
 
 function renderCharacterSelect() {
   const globalOnly = globalOnlyCheckbox.checked;
-  const current = characterSelect.value;
   const baseNames = [...new Set(
     allCharactersData
       .filter(c => !globalOnly || !!c.global_release_date)
       .map(c => c.base)
   )].sort((a, b) => a.localeCompare(b));
 
-  characterSelect.innerHTML = "";
-  baseNames.forEach(name => {
-    const opt = document.createElement("option");
-    opt.value = name;
-    opt.textContent = formatCharacterName(name);
-    characterSelect.appendChild(opt);
-  });
-  characterSelect.value = current;
-  // 'current' non piu' disponibile (filtro Global): il primo, mai un menu vuoto
-  if (characterSelect.selectedIndex < 0) characterSelect.selectedIndex = 0;
+  fillCharacterSelect(characterSelect, baseNames, null);
   buildAptitudeOverridePanel();
 }
 
@@ -2050,10 +2003,7 @@ function buildAptitudeBlock(variant) {
       select.dataset.category = category;
       select.dataset.baseGrade = baseGrade;
       for (let i = GRADE_RANK[baseGrade]; i >= GRADE_RANK["A"]; i--) {
-        const opt = document.createElement("option");
-        opt.value = GRADE_ORDER[i];
-        opt.textContent = GRADE_ORDER[i];
-        select.appendChild(opt);
+        select.appendChild(new Option(GRADE_ORDER[i], GRADE_ORDER[i]));
       }
       select.value = baseGrade;
       row.appendChild(select);
@@ -2096,10 +2046,7 @@ function buildAptitudeOverridePanel() {
     const select = document.createElement("select");
     select.id = "character-variant-select";
     variants.forEach(v => {
-      const opt = document.createElement("option");
-      opt.value = v.character;
-      opt.textContent = formatCharacterName(v.character);
-      select.appendChild(opt);
+      select.appendChild(new Option(formatCharacterName(v.character), v.character));
     });
     select.addEventListener("change", () => refreshAptitudeBlockForVariant(container, variants));
     pickerRow.appendChild(select);
@@ -2161,15 +2108,9 @@ function buildRentalSparkRow(slot, previousValues) {
 
   const categorySelect = document.createElement("select");
   categorySelect.className = "rental-spark-category-select";
-  const emptyOpt = document.createElement("option");
-  emptyOpt.value = "";
-  emptyOpt.textContent = t("opt_none");
-  categorySelect.appendChild(emptyOpt);
+  categorySelect.appendChild(new Option(t("opt_none"), ""));
   RACE_APTITUDE_CATEGORY_OPTIONS.forEach(({ value, label: catLabel }) => {
-    const opt = document.createElement("option");
-    opt.value = value;
-    opt.textContent = catLabel;
-    categorySelect.appendChild(opt);
+    categorySelect.appendChild(new Option(catLabel, value));
   });
 
   const starInput = document.createElement("input");
@@ -2488,15 +2429,9 @@ document.addEventListener("focusin", positionInspirationPopover, true);
 function buildSparkCategorySelect() {
   const select = document.createElement("select");
   select.className = "spark-category-select";
-  const empty = document.createElement("option");
-  empty.value = "";
-  empty.textContent = t("opt_none");
-  select.appendChild(empty);
+  select.appendChild(new Option(t("opt_none"), ""));
   SPARK_CATEGORY_OPTIONS.forEach(({ value, label }) => {
-    const opt = document.createElement("option");
-    opt.value = value;
-    opt.textContent = label;
-    select.appendChild(opt);
+    select.appendChild(new Option(label, value));
   });
   return select;
 }
@@ -2676,20 +2611,14 @@ function buildSignatureSparkSection(oneHop, groupMembers, groupAptitudes, panel,
   const characterSelect = document.createElement("select");
   characterSelect.className = "spark-b-character-select";
   groupMembers.forEach(name => {
-    const opt = document.createElement("option");
-    opt.value = name;
-    opt.textContent = formatCharacterName(name);
-    characterSelect.appendChild(opt);
+    characterSelect.appendChild(new Option(formatCharacterName(name), name));
   });
   picker.appendChild(characterSelect);
 
   const categorySelect = document.createElement("select");
   categorySelect.className = "spark-b-category-select";
   SPARK_CATEGORY_OPTIONS.forEach(({ value, label }) => {
-    const opt = document.createElement("option");
-    opt.value = value;
-    opt.textContent = label;
-    categorySelect.appendChild(opt);
+    categorySelect.appendChild(new Option(label, value));
   });
   picker.appendChild(categorySelect);
 
@@ -4709,10 +4638,7 @@ function renderVeteranDetail() {
   const targetSelect = document.createElement("select");
   targetSelect.className = "veteran-ace-target";
   ["1", "2", "3"].forEach(ace => ["parent1", "parent2"].forEach(role => {
-    const opt = document.createElement("option");
-    opt.value = `${ace}:${role}`;
-    opt.textContent = `Ace ${ace} · ${t(role === "parent1" ? "label_ace_parent1" : "label_ace_parent2")}`;
-    targetSelect.appendChild(opt);
+    targetSelect.appendChild(new Option(`Ace ${ace} · ${t(role === "parent1" ? "label_ace_parent1" : "label_ace_parent2")}`, `${ace}:${role}`));
   }));
   targetSelect.value = defaultAceTarget();
   const addBtn = document.createElement("button");
@@ -5582,10 +5508,7 @@ function fillSparkSelect(select, options, placeholder, query = "") {
   const shown = q ? options.filter(([, name]) => name.toLowerCase().includes(q)) : options;
   select.innerHTML = `<option value="">${placeholder}</option>`;
   shown.forEach(([key, name]) => {
-    const opt = document.createElement("option");
-    opt.value = key;
-    opt.textContent = name;
-    select.appendChild(opt);
+    select.appendChild(new Option(name, key));
   });
   const keep = shown.some(([key]) => key === previous);
   select.value = keep ? previous : (q && shown.length ? shown[0][0] : "");
@@ -5608,10 +5531,7 @@ function populateStarsSelect(starsSelect, scope) {
   const previous = Number(starsSelect.value) || 1;
   starsSelect.innerHTML = "";
   for (let n = 1; n <= max; n++) {
-    const opt = document.createElement("option");
-    opt.value = String(n);
-    opt.textContent = `≥ ${n}★`;
-    starsSelect.appendChild(opt);
+    starsSelect.appendChild(new Option(`≥ ${n}★`, String(n)));
   }
   starsSelect.value = String(Math.min(previous, max));
   starsSelect.hidden = true;
