@@ -877,8 +877,30 @@ def build_spark_race_list(factors: dict) -> list:
     return _build_spark_list(factors.get("race", []))
 
 
-def build_spark_skill_list(factors: dict) -> list:
-    return _build_spark_list(factors.get("skill", []))
+def build_spark_skill_list(factors: dict, skills: list | None = None) -> list:
+    """Con 'skills' (skills.json di Gametora) ogni white spark riceve anche
+    "mid": True se la skill ha il livello intermedio (◎) e "gold": True se ha
+    la versione dorata: servono alla probabilita' di generare la spark a fine
+    carriera comprando la skill (confronto veterani, 3b.f). Il legame spark
+    -> skill e' l'effetto type 41 di factors.json; i livelli sono le
+    'versions' della skill (◎ = rarity 1 col segno nel nome, oro = rarity 2+;
+    le versioni negative × sono ignorate)."""
+    result = _build_spark_list(factors.get("skill", []))
+    if not skills:
+        return result
+    by_id = {s.get("id"): s for s in skills if isinstance(s, dict)}
+    skill_of = {}
+    for entry in factors.get("skill", []):
+        for eff in entry.get("effects", []):
+            if eff.get("type") == 41 and eff.get("value_1"):
+                skill_of[entry.get("id")] = eff["value_1"][0]
+    for item in result:
+        versions = [by_id[v] for v in by_id.get(skill_of.get(item["id"]), {}).get("versions", []) if v in by_id]
+        if any(v.get("rarity") == 1 and "◎" in (v.get("name_en") or v.get("enname") or "") for v in versions):
+            item["mid"] = True
+        if any((v.get("rarity") or 0) >= 2 for v in versions):
+            item["gold"] = True
+    return result
 
 
 def build_extra_spark_lists(factors: dict) -> dict:
@@ -1130,8 +1152,14 @@ def run_update(data_dir: str) -> dict:
     if not _budget_exceeded(deadline):
         factors = fetch_gametora_factors()
         if factors is not None:
-            lists = {"spark_race.json": build_spark_race_list(factors),
-                     "spark_skill.json": build_spark_skill_list(factors), **build_extra_spark_lists(factors)}
+            skills = _fetch_gametora_data_file("skills")
+            if not isinstance(skills, list):
+                # senza skills.json si tiene il catalogo white gia' salvato
+                # (coi livelli), invece di riscriverlo senza
+                skills = None
+            lists = {"spark_race.json": build_spark_race_list(factors), **build_extra_spark_lists(factors)}
+            if skills is not None:
+                lists["spark_skill.json"] = build_spark_skill_list(factors, skills)
             for filename, spark_list in lists.items():
                 if spark_list and _write_json_if_changed(data_dir / filename, spark_list, sort_keys=False):
                     report["spark_lists_updated"] = True

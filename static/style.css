@@ -2993,6 +2993,24 @@ body[data-mode="veterans"] .hide-in-veterans { display: none !important; }
   font-weight: 600;
 }
 
+/* Fine carriera: colonne piu' larghe per la mini-griglia livelli x portatori */
+.veteran-compare-matrix.is-career { width: max(100%, calc(15rem + var(--compare-cols) * 12rem)); }
+.veteran-compare-gen {
+  width: 100%;
+  margin: 0;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.veteran-compare-gen td {
+  padding: 0 0.15rem;
+  border: none;
+  font-size: var(--fs-2xs);
+  text-align: right;
+  white-space: nowrap;
+}
+.veteran-compare-gen tr:first-child td { color: var(--text-muted); }
+.veteran-compare-gen td:first-child { text-align: left; color: var(--text-muted); }
+
 .is-dragging { opacity: 0.45; }
 .veteran-compare-head.is-drop-target { box-shadow: inset 3px 0 0 var(--primary-fill); }
 .veteran-compare-section.is-drop-target td { box-shadow: inset 0 3px 0 var(--primary-fill); }

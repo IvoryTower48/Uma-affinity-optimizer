@@ -3,349 +3,417 @@
     "id": "20001",
     "name_en": "Right-Handed ○",
     "name_ja": "右回り○",
-    "tid": "Q"
+    "tid": "Q",
+    "mid": true,
+    "gold": true
   },
   {
     "id": "20002",
     "name_en": "Left-Handed ○",
     "name_ja": "左回り○",
-    "tid": "R"
+    "tid": "R",
+    "mid": true,
+    "gold": true
   },
   {
     "id": "20003",
     "name_en": "Tokyo Racecourse ○",
     "name_ja": "東京レース場○",
-    "tid": "S"
+    "tid": "S",
+    "mid": true,
+    "gold": true
   },
   {
     "id": "20004",
     "name_en": "Nakayama Racecourse ○",
     "name_ja": "中山レース場○",
-    "tid": "T"
+    "tid": "T",
+    "mid": true
   },
   {
     "id": "20005",
     "name_en": "Hanshin Racecourse ○",
     "name_ja": "阪神レース場○",
-    "tid": "U"
+    "tid": "U",
+    "mid": true
   },
   {
     "id": "20006",
     "name_en": "Kyoto Racecourse ○",
     "name_ja": "京都レース場○",
-    "tid": "V"
+    "tid": "V",
+    "mid": true,
+    "gold": true
   },
   {
     "id": "20007",
     "name_en": "Chukyo Racecourse ○",
     "name_ja": "中京レース場○",
-    "tid": "W"
+    "tid": "W",
+    "mid": true
   },
   {
     "id": "20008",
     "name_en": "Sapporo Racecourse ○",
     "name_ja": "札幌レース場○",
-    "tid": "X"
+    "tid": "X",
+    "mid": true
   },
   {
     "id": "20009",
     "name_en": "Hakodate Racecourse ○",
     "name_ja": "函館レース場○",
-    "tid": "Y"
+    "tid": "Y",
+    "mid": true
   },
   {
     "id": "20010",
     "name_en": "Fukushima Racecourse ○",
     "name_ja": "福島レース場○",
-    "tid": "Z"
+    "tid": "Z",
+    "mid": true
   },
   {
     "id": "20011",
     "name_en": "Niigata Racecourse ○",
     "name_ja": "新潟レース場○",
-    "tid": "10"
+    "tid": "10",
+    "mid": true
   },
   {
     "id": "20012",
     "name_en": "Kokura Racecourse ○",
     "name_ja": "小倉レース場○",
-    "tid": "11"
+    "tid": "11",
+    "mid": true
   },
   {
     "id": "20013",
     "name_en": "Standard Distance ○",
     "name_ja": "根幹距離○",
-    "tid": "12"
+    "tid": "12",
+    "mid": true
   },
   {
     "id": "20014",
     "name_en": "Non-Standard Distance ○",
     "name_ja": "非根幹距離○",
-    "tid": "13"
+    "tid": "13",
+    "mid": true
   },
   {
     "id": "20015",
     "name_en": "Firm Conditions ○",
     "name_ja": "良バ場○",
-    "tid": "14"
+    "tid": "14",
+    "mid": true,
+    "gold": true
   },
   {
     "id": "20016",
     "name_en": "Wet Conditions ○",
     "name_ja": "道悪○",
-    "tid": "15"
+    "tid": "15",
+    "mid": true,
+    "gold": true
   },
   {
     "id": "20017",
     "name_en": "Spring Runner ○",
     "name_ja": "春ウマ娘○",
-    "tid": "16"
+    "tid": "16",
+    "mid": true,
+    "gold": true
   },
   {
     "id": "20018",
     "name_en": "Summer Runner ○",
     "name_ja": "夏ウマ娘○",
-    "tid": "17"
+    "tid": "17",
+    "mid": true,
+    "gold": true
   },
   {
     "id": "20019",
     "name_en": "Fall Runner ○",
     "name_ja": "秋ウマ娘○",
-    "tid": "18"
+    "tid": "18",
+    "mid": true,
+    "gold": true
   },
   {
     "id": "20020",
     "name_en": "Winter Runner ○",
     "name_ja": "冬ウマ娘○",
-    "tid": "19"
+    "tid": "19",
+    "mid": true,
+    "gold": true
   },
   {
     "id": "20021",
     "name_en": "Sunny Days ○",
     "name_ja": "晴れの日○",
-    "tid": "1a"
+    "tid": "1a",
+    "mid": true
   },
   {
     "id": "20022",
     "name_en": "Cloudy Days ○",
     "name_ja": "曇りの日○",
-    "tid": "1b"
+    "tid": "1b",
+    "mid": true
   },
   {
     "id": "20023",
     "name_en": "Rainy Days ○",
     "name_ja": "雨の日○",
-    "tid": "1c"
+    "tid": "1c",
+    "mid": true
   },
   {
     "id": "20024",
     "name_en": "Snowy Days ○",
     "name_ja": "雪の日○",
-    "tid": "1d"
+    "tid": "1d",
+    "mid": true
   },
   {
     "id": "20025",
     "name_en": "Inner Post Proficiency ○",
     "name_ja": "内枠得意○",
-    "tid": "1e"
+    "tid": "1e",
+    "mid": true
   },
   {
     "id": "20026",
     "name_en": "Outer Post Proficiency ○",
     "name_ja": "外枠得意○",
-    "tid": "1f"
+    "tid": "1f",
+    "mid": true
   },
   {
     "id": "20027",
     "name_en": "Maverick ○",
     "name_ja": "おひとり様○",
-    "tid": "1g"
+    "tid": "1g",
+    "mid": true
   },
   {
     "id": "20028",
     "name_en": "Competitive Spirit ○",
     "name_ja": "対抗意識○",
-    "tid": "1h"
+    "tid": "1h",
+    "mid": true
   },
   {
     "id": "20029",
     "name_en": "Target in Sight ○",
     "name_ja": "徹底マーク○",
-    "tid": "1i"
+    "tid": "1i",
+    "mid": true
   },
   {
     "id": "20030",
     "name_en": "Long Shot ○",
     "name_ja": "伏兵○",
-    "tid": "1j"
+    "tid": "1j",
+    "mid": true
   },
   {
     "id": "20033",
     "name_en": "Corner Adept ○",
     "name_ja": "コーナー巧者○",
-    "tid": "1k"
+    "tid": "1k",
+    "gold": true
   },
   {
     "id": "20034",
     "name_en": "Corner Acceleration ○",
     "name_ja": "コーナー加速○",
-    "tid": "1l"
+    "tid": "1l",
+    "gold": true
   },
   {
     "id": "20035",
     "name_en": "Corner Recovery ○",
     "name_ja": "コーナー回復○",
-    "tid": "1m"
+    "tid": "1m",
+    "gold": true
   },
   {
     "id": "20036",
     "name_en": "Straightaway Adept",
     "name_ja": "直線巧者",
-    "tid": "1n"
+    "tid": "1n",
+    "gold": true
   },
   {
     "id": "20037",
     "name_en": "Straightaway Acceleration",
     "name_ja": "直線加速",
-    "tid": "1o"
+    "tid": "1o",
+    "gold": true
   },
   {
     "id": "20038",
     "name_en": "Straightaway Recovery",
     "name_ja": "直線回復",
-    "tid": "1p"
+    "tid": "1p",
+    "gold": true
   },
   {
     "id": "20043",
     "name_en": "Focus",
     "name_ja": "集中力",
-    "tid": "1q"
+    "tid": "1q",
+    "gold": true
   },
   {
     "id": "20044",
     "name_en": "Lay Low",
     "name_ja": "隠れ蓑",
-    "tid": "1r"
+    "tid": "1r",
+    "gold": true
   },
   {
     "id": "20045",
     "name_en": "Prudent Positioning",
     "name_ja": "ポジションセンス",
-    "tid": "1s"
+    "tid": "1s",
+    "gold": true
   },
   {
     "id": "20046",
     "name_en": "Ramp Up",
     "name_ja": "ペースアップ",
-    "tid": "1t"
+    "tid": "1t",
+    "gold": true
   },
   {
     "id": "20047",
     "name_en": "Pace Strategy",
     "name_ja": "ペースキープ",
-    "tid": "1u"
+    "tid": "1u",
+    "gold": true
   },
   {
     "id": "20048",
     "name_en": "Calm in a Crowd",
     "name_ja": "ウマ込み冷静",
-    "tid": "1v"
+    "tid": "1v",
+    "gold": true
   },
   {
     "id": "20049",
     "name_en": "Nimble Navigator",
     "name_ja": "垂れウマ回避",
-    "tid": "1w"
+    "tid": "1w",
+    "gold": true
   },
   {
     "id": "20050",
     "name_en": "Go with the Flow",
     "name_ja": "臨機応変",
-    "tid": "1x"
+    "tid": "1x",
+    "gold": true
   },
   {
     "id": "20051",
     "name_en": "Homestretch Haste",
     "name_ja": "末脚",
-    "tid": "1y"
+    "tid": "1y",
+    "gold": true
   },
   {
     "id": "20053",
     "name_en": "Early Lead",
     "name_ja": "先駆け",
-    "tid": "1z"
+    "tid": "1z",
+    "gold": true
   },
   {
     "id": "20054",
     "name_en": "Fast-Paced",
     "name_ja": "急ぎ足",
-    "tid": "1A"
+    "tid": "1A",
+    "gold": true
   },
   {
     "id": "20055",
     "name_en": "Final Push",
     "name_ja": "押し切り準備",
-    "tid": "1B"
+    "tid": "1B",
+    "gold": true
   },
   {
     "id": "20056",
     "name_en": "Stamina to Spare",
     "name_ja": "スタミナキープ",
-    "tid": "1C"
+    "tid": "1C",
+    "gold": true
   },
   {
     "id": "20057",
     "name_en": "Preferred Position",
     "name_ja": "好位追走",
-    "tid": "1D"
+    "tid": "1D",
+    "gold": true
   },
   {
     "id": "20058",
     "name_en": "Prepared to Pass",
     "name_ja": "抜け出し準備",
-    "tid": "1E"
+    "tid": "1E",
+    "gold": true
   },
   {
     "id": "20059",
     "name_en": "Position Pilfer",
     "name_ja": "位置取り押し上げ",
-    "tid": "1F"
+    "tid": "1F",
+    "gold": true
   },
   {
     "id": "20060",
     "name_en": "Slick Surge",
     "name_ja": "差し切り体勢",
-    "tid": "1G"
+    "tid": "1G",
+    "gold": true
   },
   {
     "id": "20061",
     "name_en": "Outer Swell",
     "name_ja": "外差し準備",
-    "tid": "1H"
+    "tid": "1H",
+    "gold": true
   },
   {
     "id": "20062",
     "name_en": "Standing By",
     "name_ja": "後方待機",
-    "tid": "1I"
+    "tid": "1I",
+    "gold": true
   },
   {
     "id": "20063",
     "name_en": "Masterful Gambit",
     "name_ja": "仕掛け抜群",
-    "tid": "1J"
+    "tid": "1J",
+    "gold": true
   },
   {
     "id": "20064",
     "name_en": "Straightaway Spurt",
     "name_ja": "直線一気",
-    "tid": "1K"
+    "tid": "1K",
+    "gold": true
   },
   {
     "id": "20065",
     "name_en": "Sprinting Gear",
     "name_ja": "スプリントギア",
-    "tid": "1L"
+    "tid": "1L",
+    "gold": true
   },
   {
     "id": "20066",
@@ -357,67 +425,78 @@
     "id": "20067",
     "name_en": "Gap Closer",
     "name_ja": "詰め寄り",
-    "tid": "1N"
+    "tid": "1N",
+    "gold": true
   },
   {
     "id": "20068",
     "name_en": "Productive Plan",
     "name_ja": "積極策",
-    "tid": "1O"
+    "tid": "1O",
+    "gold": true
   },
   {
     "id": "20069",
     "name_en": "Watchful Eye",
     "name_ja": "展開窺い",
-    "tid": "1P"
+    "tid": "1P",
+    "gold": true
   },
   {
     "id": "20070",
     "name_en": "Updrafters",
     "name_ja": "上昇気流",
-    "tid": "1Q"
+    "tid": "1Q",
+    "gold": true
   },
   {
     "id": "20071",
     "name_en": "Rosy Outlook",
     "name_ja": "前途洋々",
-    "tid": "1R"
+    "tid": "1R",
+    "gold": true
   },
   {
     "id": "20072",
     "name_en": "Up-Tempo",
     "name_ja": "テンポアップ",
-    "tid": "1S"
+    "tid": "1S",
+    "gold": true
   },
   {
     "id": "20073",
     "name_en": "Steadfast",
     "name_ja": "食い下がり",
-    "tid": "1T"
+    "tid": "1T",
+    "gold": true
   },
   {
     "id": "20074",
     "name_en": "Deep Breaths",
     "name_ja": "深呼吸",
-    "tid": "1U"
+    "tid": "1U",
+    "gold": true
   },
   {
     "id": "20075",
     "name_en": "Inside Scoop",
     "name_ja": "内弁慶",
-    "tid": "1V"
+    "tid": "1V",
+    "gold": true
   },
   {
     "id": "20076",
     "name_en": "Extra Tank",
     "name_ja": "別腹タンク",
-    "tid": "1W"
+    "tid": "1W",
+    "gold": true
   },
   {
     "id": "20077",
     "name_en": "Trick (Front)",
     "name_ja": "トリック（前）",
-    "tid": "1X"
+    "tid": "1X",
+    "gold": true
   },
   {
     "id": "20078",
@@ -525,211 +604,256 @@
     "id": "20095",
     "name_en": "Oi Racecourse ○",
     "name_ja": "大井レース場○",
-    "tid": "2f"
+    "tid": "2f",
+    "mid": true
   },
   {
     "id": "20096",
     "name_en": "Sprint Straightaways ○",
     "name_ja": "短距離直線○",
-    "tid": "2g"
+    "tid": "2g",
+    "mid": true,
+    "gold": true
   },
   {
     "id": "20097",
     "name_en": "Sprint Corners ○",
     "name_ja": "短距離コーナー○",
-    "tid": "2h"
+    "tid": "2h",
+    "mid": true,
+    "gold": true
   },
   {
     "id": "20098",
     "name_en": "Huge Lead",
     "name_ja": "大きなリード",
-    "tid": "2i"
+    "tid": "2i",
+    "gold": true
   },
   {
     "id": "20099",
     "name_en": "Countermeasure",
     "name_ja": "善後策",
-    "tid": "2j"
+    "tid": "2j",
+    "gold": true
   },
   {
     "id": "20100",
     "name_en": "Meticulous Measures",
     "name_ja": "仕掛け準備",
-    "tid": "2k"
+    "tid": "2k",
+    "gold": true
   },
   {
     "id": "20101",
     "name_en": "Intimidate",
     "name_ja": "後方釘付",
-    "tid": "2l"
+    "tid": "2l",
+    "gold": true
   },
   {
     "id": "20102",
     "name_en": "Stop Right There!",
     "name_ja": "抜け駆け禁止",
-    "tid": "2m"
+    "tid": "2m",
+    "gold": true
   },
   {
     "id": "20103",
     "name_en": "Mile Straightaways ○",
     "name_ja": "マイル直線○",
-    "tid": "2n"
+    "tid": "2n",
+    "mid": true,
+    "gold": true
   },
   {
     "id": "20104",
     "name_en": "Mile Corners ○",
     "name_ja": "マイルコーナー○",
-    "tid": "2o"
+    "tid": "2o",
+    "mid": true,
+    "gold": true
   },
   {
     "id": "20105",
     "name_en": "Shifting Gears",
     "name_ja": "ギアシフト",
-    "tid": "2p"
+    "tid": "2p",
+    "gold": true
   },
   {
     "id": "20106",
     "name_en": "Acceleration",
     "name_ja": "アクセラレーション",
-    "tid": "2q"
+    "tid": "2q",
+    "gold": true
   },
   {
     "id": "20107",
     "name_en": "Unyielding Spirit",
     "name_ja": "負けん気",
-    "tid": "2r"
+    "tid": "2r",
+    "gold": true
   },
   {
     "id": "20108",
     "name_en": "Speed Eater",
     "name_ja": "スピードイーター",
-    "tid": "2s"
+    "tid": "2s",
+    "gold": true
   },
   {
     "id": "20109",
     "name_en": "Opening Gambit",
     "name_ja": "布石",
-    "tid": "2t"
+    "tid": "2t",
+    "gold": true
   },
   {
     "id": "20110",
     "name_en": "Medium Straightaways ○",
     "name_ja": "中距離直線○",
-    "tid": "2u"
+    "tid": "2u",
+    "mid": true,
+    "gold": true
   },
   {
     "id": "20111",
     "name_en": "Medium Corners ○",
     "name_ja": "中距離コーナー○",
-    "tid": "2v"
+    "tid": "2v",
+    "mid": true,
+    "gold": true
   },
   {
     "id": "20112",
     "name_en": "Hawkeye",
     "name_ja": "ホークアイ",
-    "tid": "2w"
+    "tid": "2w",
+    "gold": true
   },
   {
     "id": "20113",
     "name_en": "Thunderbolt Step",
     "name_ja": "イナズマステップ",
-    "tid": "2x"
+    "tid": "2x",
+    "gold": true
   },
   {
     "id": "20114",
     "name_en": "Soft Step",
     "name_ja": "軽やかステップ",
-    "tid": "2y"
+    "tid": "2y",
+    "gold": true
   },
   {
     "id": "20115",
     "name_en": "Tether",
     "name_ja": "束縛",
-    "tid": "2z"
+    "tid": "2z",
+    "gold": true
   },
   {
     "id": "20116",
     "name_en": "Murmur",
     "name_ja": "ささやき",
-    "tid": "2A"
+    "tid": "2A",
+    "gold": true
   },
   {
     "id": "20117",
     "name_en": "Long Straightaways ○",
     "name_ja": "長距離直線○",
-    "tid": "2B"
+    "tid": "2B",
+    "mid": true,
+    "gold": true
   },
   {
     "id": "20118",
     "name_en": "Long Corners ○",
     "name_ja": "長距離コーナー○",
-    "tid": "2C"
+    "tid": "2C",
+    "mid": true,
+    "gold": true
   },
   {
     "id": "20119",
     "name_en": "Keeping the Lead",
     "name_ja": "リードキープ",
-    "tid": "2D"
+    "tid": "2D",
+    "gold": true
   },
   {
     "id": "20120",
     "name_en": "Passing Pro",
     "name_ja": "パス上手",
-    "tid": "2E"
+    "tid": "2E",
+    "gold": true
   },
   {
     "id": "20121",
     "name_en": "Pressure",
     "name_ja": "追い上げ",
-    "tid": "2F"
+    "tid": "2F",
+    "gold": true
   },
   {
     "id": "20122",
     "name_en": "Stamina Eater",
     "name_ja": "スタミナイーター",
-    "tid": "2G"
+    "tid": "2G",
+    "gold": true
   },
   {
     "id": "20123",
     "name_en": "Smoke Screen",
     "name_ja": "目くらまし",
-    "tid": "2H"
+    "tid": "2H",
+    "gold": true
   },
   {
     "id": "20124",
     "name_en": "Front Runner Straightaways ○",
     "name_ja": "逃げ直線○",
-    "tid": "2I"
+    "tid": "2I",
+    "mid": true,
+    "gold": true
   },
   {
     "id": "20125",
     "name_en": "Front Runner Corners ○",
     "name_ja": "逃げコーナー○",
-    "tid": "2J"
+    "tid": "2J",
+    "mid": true,
+    "gold": true
   },
   {
     "id": "20126",
     "name_en": "Dodging Danger",
     "name_ja": "危険回避",
-    "tid": "2K"
+    "tid": "2K",
+    "gold": true
   },
   {
     "id": "20127",
     "name_en": "Leader's Pride",
     "name_ja": "先頭プライド",
-    "tid": "2L"
+    "tid": "2L",
+    "gold": true
   },
   {
     "id": "20128",
     "name_en": "Moxie",
     "name_ja": "勢い任せ",
-    "tid": "2M"
+    "tid": "2M",
+    "gold": true
   },
   {
     "id": "20129",
     "name_en": "Second Wind",
     "name_ja": "二の矢",
-    "tid": "2N"
+    "tid": "2N",
+    "gold": true
   },
   {
     "id": "20130",
@@ -741,157 +865,189 @@
     "id": "20131",
     "name_en": "Pace Chaser Straightaways ○",
     "name_ja": "先行直線○",
-    "tid": "2P"
+    "tid": "2P",
+    "mid": true,
+    "gold": true
   },
   {
     "id": "20132",
     "name_en": "Pace Chaser Corners ○",
     "name_ja": "先行コーナー○",
-    "tid": "2Q"
+    "tid": "2Q",
+    "mid": true,
+    "gold": true
   },
   {
     "id": "20133",
     "name_en": "Shrewd Step",
     "name_ja": "巧みなステップ",
-    "tid": "2R"
+    "tid": "2R",
+    "gold": true
   },
   {
     "id": "20134",
     "name_en": "Straight Descent",
     "name_ja": "直滑降",
-    "tid": "2S"
+    "tid": "2S",
+    "gold": true
   },
   {
     "id": "20135",
     "name_en": "Hydrate",
     "name_ja": "栄養補給",
-    "tid": "2T"
+    "tid": "2T",
+    "gold": true
   },
   {
     "id": "20136",
     "name_en": "Tactical Tweak",
     "name_ja": "まき直し",
-    "tid": "2U"
+    "tid": "2U",
+    "gold": true
   },
   {
     "id": "20137",
     "name_en": "Disorient",
     "name_ja": "かく乱",
-    "tid": "2V"
+    "tid": "2V",
+    "gold": true
   },
   {
     "id": "20138",
     "name_en": "Late Surger Straightaways ○",
     "name_ja": "差し直線○",
-    "tid": "2W"
+    "tid": "2W",
+    "mid": true,
+    "gold": true
   },
   {
     "id": "20139",
     "name_en": "Late Surger Corners ○",
     "name_ja": "差しコーナー○",
-    "tid": "2X"
+    "tid": "2X",
+    "mid": true,
+    "gold": true
   },
   {
     "id": "20140",
     "name_en": "Fighter",
     "name_ja": "がんばり屋",
-    "tid": "2Y"
+    "tid": "2Y",
+    "gold": true
   },
   {
     "id": "20141",
     "name_en": "1,500,000 CC",
     "name_ja": "十万バリキ",
-    "tid": "2Z"
+    "tid": "2Z",
+    "gold": true
   },
   {
     "id": "20142",
     "name_en": "A Small Breather",
     "name_ja": "小休憩",
-    "tid": "30"
+    "tid": "30",
+    "gold": true
   },
   {
     "id": "20143",
     "name_en": "Studious",
     "name_ja": "読解力",
-    "tid": "31"
+    "tid": "31",
+    "gold": true
   },
   {
     "id": "20144",
     "name_en": "Sharp Gaze",
     "name_ja": "鋭い眼光",
-    "tid": "32"
+    "tid": "32",
+    "gold": true
   },
   {
     "id": "20145",
     "name_en": "End Closer Straightaways ○",
     "name_ja": "追込直線○",
-    "tid": "33"
+    "tid": "33",
+    "mid": true,
+    "gold": true
   },
   {
     "id": "20146",
     "name_en": "End Closer Corners ○",
     "name_ja": "追込コーナー○",
-    "tid": "34"
+    "tid": "34",
+    "mid": true,
+    "gold": true
   },
   {
     "id": "20147",
     "name_en": "I Can See Right Through You",
     "name_ja": "お見通し",
-    "tid": "35"
+    "tid": "35",
+    "gold": true
   },
   {
     "id": "20148",
     "name_en": "After-School Stroll",
     "name_ja": "下校の楽しみ",
-    "tid": "36"
+    "tid": "36",
+    "gold": true
   },
   {
     "id": "20149",
     "name_en": "Levelheaded",
     "name_ja": "冷静",
-    "tid": "37"
+    "tid": "37",
+    "gold": true
   },
   {
     "id": "20150",
     "name_en": "Strategist",
     "name_ja": "策士",
-    "tid": "38"
+    "tid": "38",
+    "gold": true
   },
   {
     "id": "20151",
     "name_en": "Intense Gaze",
     "name_ja": "まなざし",
-    "tid": "39"
+    "tid": "39",
+    "gold": true
   },
   {
     "id": "20152",
     "name_en": "Front Runner Savvy ○",
     "name_ja": "逃げのコツ○",
-    "tid": "3a"
+    "tid": "3a",
+    "mid": true
   },
   {
     "id": "20153",
     "name_en": "Pace Chaser Savvy ○",
     "name_ja": "先行のコツ○",
-    "tid": "3b"
+    "tid": "3b",
+    "mid": true
   },
   {
     "id": "20154",
     "name_en": "Late Surger Savvy ○",
     "name_ja": "差しのコツ○",
-    "tid": "3c"
+    "tid": "3c",
+    "mid": true
   },
   {
     "id": "20155",
     "name_en": "End Closer Savvy ○",
     "name_ja": "追込のコツ○",
-    "tid": "3d"
+    "tid": "3d",
+    "mid": true
   },
   {
     "id": "20156",
     "name_en": "Lucky Seven",
     "name_ja": "ラッキーセブン",
-    "tid": "3e"
+    "tid": "3e",
+    "gold": true
   },
   {
     "id": "20157",
@@ -903,25 +1059,29 @@
     "id": "20158",
     "name_en": "Highlander",
     "name_ja": "登山家",
-    "tid": "3g"
+    "tid": "3g",
+    "gold": true
   },
   {
     "id": "20159",
     "name_en": "Uma Stan",
     "name_ja": "ウマ好み",
-    "tid": "3h"
+    "tid": "3h",
+    "gold": true
   },
   {
     "id": "20160",
     "name_en": "Groundwork",
     "name_ja": "地固め",
-    "tid": "3i"
+    "tid": "3i",
+    "gold": true
   },
   {
     "id": "20161",
     "name_en": "Tail Held High",
     "name_ja": "尻尾上がり",
-    "tid": "3j"
+    "tid": "3j",
+    "gold": true
   },
   {
     "id": "20162",
@@ -933,7 +1093,8 @@
     "id": "20163",
     "name_en": "Sympathy",
     "name_ja": "シンパシー",
-    "tid": "3l"
+    "tid": "3l",
+    "gold": true
   },
   {
     "id": "20164",
@@ -945,121 +1106,141 @@
     "id": "20165",
     "name_en": "Slipstream",
     "name_ja": "スリップストリーム",
-    "tid": "3n"
+    "tid": "3n",
+    "gold": true
   },
   {
     "id": "20166",
     "name_en": "Playtime's Over!",
     "name_ja": "遊びはおしまいっ！",
-    "tid": "3o"
+    "tid": "3o",
+    "gold": true
   },
   {
     "id": "20167",
     "name_en": "Top Pick",
     "name_ja": "レコメンド",
-    "tid": "3p"
+    "tid": "3p",
+    "gold": true
   },
   {
     "id": "20168",
     "name_en": "Forward, March!",
     "name_ja": "前列狙い",
-    "tid": "3q"
+    "tid": "3q",
+    "gold": true
   },
   {
     "id": "20169",
     "name_en": "Be Still",
     "name_ja": "静かな呼吸",
-    "tid": "3r"
+    "tid": "3r",
+    "gold": true
   },
   {
     "id": "20170",
     "name_en": "All I've Got",
     "name_ja": "ありったけ",
-    "tid": "3s"
+    "tid": "3s",
+    "gold": true
   },
   {
     "id": "20190",
     "name_en": "Head-On",
     "name_ja": "真っ向勝負",
-    "tid": "3t"
+    "tid": "3t",
+    "gold": true
   },
   {
     "id": "20200",
     "name_en": "Familiar Ground",
     "name_ja": "砂塵慣れ",
-    "tid": "3u"
+    "tid": "3u",
+    "gold": true
   },
   {
     "id": "20201",
     "name_en": "Feature Act",
     "name_ja": "影打",
-    "tid": "3v"
+    "tid": "3v",
+    "gold": true
   },
   {
     "id": "20202",
     "name_en": "Early Start",
     "name_ja": "早仕掛け",
-    "tid": "3w"
+    "tid": "3w",
+    "gold": true
   },
   {
     "id": "20203",
     "name_en": "Risky Business",
     "name_ja": "あやしげな作戦",
-    "tid": "3x"
+    "tid": "3x",
+    "gold": true
   },
   {
     "id": "20204",
     "name_en": "Light as a Feather",
     "name_ja": "軽い足取り",
-    "tid": "3y"
+    "tid": "3y",
+    "gold": true
   },
   {
     "id": "20207",
     "name_en": "Free-Spirited",
     "name_ja": "マイペース",
-    "tid": "3z"
+    "tid": "3z",
+    "gold": true
   },
   {
     "id": "20208",
     "name_en": "Take the Chance",
     "name_ja": "ワンチャンス",
-    "tid": "3A"
+    "tid": "3A",
+    "gold": true
   },
   {
     "id": "20209",
     "name_en": "Fighting Spirit",
     "name_ja": "闘争心",
-    "tid": "3B"
+    "tid": "3B",
+    "gold": true
   },
   {
     "id": "20210",
     "name_en": "Eager",
     "name_ja": "前のめり",
-    "tid": "3C"
+    "tid": "3C",
+    "gold": true
   },
   {
     "id": "20211",
     "name_en": "Pumped",
     "name_ja": "気合十分",
-    "tid": "3D"
+    "tid": "3D",
+    "gold": true
   },
   {
     "id": "20212",
     "name_en": "Fearless",
     "name_ja": "恐れぬ心",
-    "tid": "3E"
+    "tid": "3E",
+    "gold": true
   },
   {
     "id": "20213",
     "name_en": "With All My Soul",
     "name_ja": "気迫を込めて",
-    "tid": "3F"
+    "tid": "3F",
+    "gold": true
   },
   {
     "id": "20215",
     "name_en": "Full Throttle",
     "name_ja": "フルスロットル",
-    "tid": "3G"
+    "tid": "3G",
+    "gold": true
   },
   {
     "id": "20216",
@@ -1071,343 +1252,402 @@
     "id": "20217",
     "name_en": "Downhill Speedster",
     "name_ja": "下り坂巧者",
-    "tid": "3I"
+    "tid": "3I",
+    "gold": true
   },
   {
     "id": "20219",
     "name_en": "All Set",
     "name_ja": "抜かりなし",
-    "tid": "3J"
+    "tid": "3J",
+    "gold": true
   },
   {
     "id": "20220",
     "name_en": "Kawasaki Racecourse ○",
     "name_ja": "川崎レース場○",
-    "tid": "3K"
+    "tid": "3K",
+    "mid": true
   },
   {
     "id": "20221",
     "name_en": "Funabashi Racecourse ○",
     "name_ja": "船橋レース場○",
-    "tid": "3L"
+    "tid": "3L",
+    "mid": true
   },
   {
     "id": "20222",
     "name_en": "Morioka Racecourse ○",
     "name_ja": "盛岡レース場○",
-    "tid": "3M"
+    "tid": "3M",
+    "mid": true
   },
   {
     "id": "20223",
     "name_en": "Night Races ○",
     "name_ja": "ナイター○",
-    "tid": "3N"
+    "tid": "3N",
+    "mid": true
   },
   {
     "id": "20224",
     "name_en": "Sharp Turns ○",
     "name_ja": "小回り○",
-    "tid": "3O"
+    "tid": "3O",
+    "mid": true
   },
   {
     "id": "20225",
     "name_en": "Collaborative Graded Races ○",
     "name_ja": "交流重賞○",
-    "tid": "3P"
+    "tid": "3P",
+    "mid": true,
+    "gold": true
   },
   {
     "id": "20226",
     "name_en": "Sunny Sign",
     "name_ja": "明るい兆し",
-    "tid": "3Q"
+    "tid": "3Q",
+    "gold": true
   },
   {
     "id": "20227",
     "name_en": "Comeback",
     "name_ja": "盛り返し",
-    "tid": "3R"
+    "tid": "3R",
+    "gold": true
   },
   {
     "id": "20228",
     "name_en": "Full Tilt",
     "name_ja": "まっしぐら",
-    "tid": "3S"
+    "tid": "3S",
+    "gold": true
   },
   {
     "id": "20229",
     "name_en": "Rational",
     "name_ja": "冴える思考",
-    "tid": "3T"
+    "tid": "3T",
+    "gold": true
   },
   {
     "id": "20230",
     "name_en": "Down in the Dirt ○",
     "name_ja": "砂浴び○",
-    "tid": "3U"
+    "tid": "3U",
+    "gold": true
   },
   {
     "id": "20231",
     "name_en": "Got the Spirit!",
     "name_ja": "意気込み十分",
-    "tid": "3V"
+    "tid": "3V",
+    "gold": true
   },
   {
     "id": "20232",
     "name_en": "Rapid Gain",
     "name_ja": "急浮上",
-    "tid": "3W"
+    "tid": "3W",
+    "gold": true
   },
   {
     "id": "20233",
     "name_en": "Solid Steps",
     "name_ja": "踏み込み上手",
-    "tid": "3X"
+    "tid": "3X",
+    "gold": true
   },
   {
     "id": "20234",
     "name_en": "Muddy ○",
     "name_ja": "泥遊び○",
-    "tid": "3Y"
+    "tid": "3Y",
+    "mid": true,
+    "gold": true
   },
   {
     "id": "20235",
     "name_en": "Dust Cloud",
     "name_ja": "土煙",
-    "tid": "3Z"
+    "tid": "3Z",
+    "gold": true
   },
   {
     "id": "20236",
     "name_en": "Oppression",
     "name_ja": "圧迫感",
-    "tid": "40"
+    "tid": "40",
+    "gold": true
   },
   {
     "id": "20237",
     "name_en": "On the Attack",
     "name_ja": "攻めの姿勢",
-    "tid": "41"
+    "tid": "41",
+    "gold": true
   },
   {
     "id": "20238",
     "name_en": "Breakin' Out",
     "name_ja": "打開策",
-    "tid": "42"
+    "tid": "42",
+    "gold": true
   },
   {
     "id": "20239",
     "name_en": "Mad Dash",
     "name_ja": "しゃかりき",
-    "tid": "43"
+    "tid": "43",
+    "gold": true
   },
   {
     "id": "20240",
     "name_en": "Leap Forward",
     "name_ja": "一足飛び",
-    "tid": "44"
+    "tid": "44",
+    "gold": true
   },
   {
     "id": "20241",
     "name_en": "Aspire",
     "name_ja": "向上心",
-    "tid": "45"
+    "tid": "45",
+    "gold": true
   },
   {
     "id": "20242",
     "name_en": "Scramble",
     "name_ja": "がむしゃら",
-    "tid": "46"
+    "tid": "46",
+    "gold": true
   },
   {
     "id": "20243",
     "name_en": "Steady Gait",
     "name_ja": "確かな足取り",
-    "tid": "47"
+    "tid": "47",
+    "gold": true
   },
   {
     "id": "20244",
     "name_en": "Risk-Taker",
     "name_ja": "やまっけ",
-    "tid": "48"
+    "tid": "48",
+    "gold": true
   },
   {
     "id": "20245",
     "name_en": "Pedal to the Metal",
     "name_ja": "キレる脚",
-    "tid": "49"
+    "tid": "49",
+    "gold": true
   },
   {
     "id": "20246",
     "name_en": "Firm Resolve",
     "name_ja": "粘り腰",
-    "tid": "4a"
+    "tid": "4a",
+    "gold": true
   },
   {
     "id": "20247",
     "name_en": "Latch On",
     "name_ja": "食らいつき",
-    "tid": "4b"
+    "tid": "4b",
+    "gold": true
   },
   {
     "id": "20248",
     "name_en": "My True Strength",
     "name_ja": "本領発揮",
-    "tid": "4c"
+    "tid": "4c",
+    "gold": true
   },
   {
     "id": "20249",
     "name_en": "Sharp Steps",
     "name_ja": "切れ味",
-    "tid": "4d"
+    "tid": "4d",
+    "gold": true
   },
   {
     "id": "20250",
     "name_en": "No Looking Back",
     "name_ja": "向こう見ず",
-    "tid": "4e"
+    "tid": "4e",
+    "gold": true
   },
   {
     "id": "20252",
     "name_en": "Break the Mold",
     "name_ja": "型破り",
-    "tid": "4f"
+    "tid": "4f",
+    "gold": true
   },
   {
     "id": "20253",
     "name_en": "Graceful Gait",
     "name_ja": "しとやかな足取り",
-    "tid": "4g"
+    "tid": "4g",
+    "gold": true
   },
   {
     "id": "20254",
     "name_en": "Pressure",
     "name_ja": "プレッシャー",
-    "tid": "4h"
+    "tid": "4h",
+    "gold": true
   },
   {
     "id": "20255",
     "name_en": "High Speed",
     "name_ja": "快速",
-    "tid": "4i"
+    "tid": "4i",
+    "gold": true
   },
   {
     "id": "20256",
     "name_en": "Locked On",
     "name_ja": "ロックオン",
-    "tid": "4j"
+    "tid": "4j",
+    "gold": true
   },
   {
     "id": "20258",
     "name_en": "Undistracted",
     "name_ja": "脇目も振らず",
-    "tid": "4k"
+    "tid": "4k",
+    "gold": true
   },
   {
     "id": "20259",
     "name_en": "Hurry Up!",
     "name_ja": "大急ぎ",
-    "tid": "4l"
+    "tid": "4l",
+    "gold": true
   },
   {
     "id": "20260",
     "name_en": "Ignition",
     "name_ja": "イグニッション",
-    "tid": "4m"
+    "tid": "4m",
+    "gold": true
   },
   {
     "id": "20261",
     "name_en": "Unrestrained Passion",
     "name_ja": "溢れる情熱",
-    "tid": "4n"
+    "tid": "4n",
+    "gold": true
   },
   {
     "id": "20262",
     "name_en": "Start the Charge",
     "name_ja": "進出開始",
-    "tid": "4o"
+    "tid": "4o",
+    "gold": true
   },
   {
     "id": "20264",
     "name_en": "First Step",
     "name_ja": "一歩から",
-    "tid": "4p"
+    "tid": "4p",
+    "gold": true
   },
   {
     "id": "20265",
     "name_en": "Confident",
     "name_ja": "自信家",
-    "tid": "4q"
+    "tid": "4q",
+    "gold": true
   },
   {
     "id": "20266",
     "name_en": "Rising Heat",
     "name_ja": "込み上げる熱",
-    "tid": "4r"
+    "tid": "4r",
+    "gold": true
   },
   {
     "id": "20267",
     "name_en": "Beating Heart",
     "name_ja": "心弾んで",
-    "tid": "4s"
+    "tid": "4s",
+    "gold": true
   },
   {
     "id": "20268",
     "name_en": "Pop Off!",
     "name_ja": "バイブス上昇",
-    "tid": "4t"
+    "tid": "4t",
+    "gold": true
   },
   {
     "id": "20269",
     "name_en": "Goin' First",
     "name_ja": "一番乗り",
-    "tid": "4u"
+    "tid": "4u",
+    "gold": true
   },
   {
     "id": "20270",
     "name_en": "Adventurer",
     "name_ja": "探求心",
-    "tid": "4v"
+    "tid": "4v",
+    "gold": true
   },
   {
     "id": "21001",
     "name_en": "Ignited Spirit SPD",
     "name_ja": "アオハル点火・速",
-    "tid": "6Z"
+    "tid": "6Z",
+    "gold": true
   },
   {
     "id": "21002",
     "name_en": "Ignited Spirit STA",
     "name_ja": "アオハル点火・体",
-    "tid": "70"
+    "tid": "70",
+    "gold": true
   },
   {
     "id": "21003",
     "name_en": "Ignited Spirit PWR",
     "name_ja": "アオハル点火・力",
-    "tid": "71"
+    "tid": "71",
+    "gold": true
   },
   {
     "id": "21004",
     "name_en": "Ignited Spirit GUTS",
     "name_ja": "アオハル点火・根",
-    "tid": "72"
+    "tid": "72",
+    "gold": true
   },
   {
     "id": "21005",
     "name_en": "Ignited Spirit WIT",
     "name_ja": "アオハル点火・賢",
-    "tid": "73"
+    "tid": "73",
+    "gold": true
   },
   {
     "id": "21006",
     "name_en": "Glittering Star",
     "name_ja": "綺羅星",
-    "tid": "74"
+    "tid": "74",
+    "gold": true
   },
   {
     "id": "21007",
     "name_en": "On the Way to Our Dream",
     "name_ja": "夢の途中",
-    "tid": "75"
+    "tid": "75",
+    "gold": true
   },
   {
     "id": "21008",
@@ -1485,54 +1725,63 @@
     "id": "21020",
     "name_en": "Eyes on the Goal",
     "name_ja": "前だけ見据えて",
-    "tid": "7i"
+    "tid": "7i",
+    "gold": true
   },
   {
     "id": "21021",
     "name_en": "Ignited Spirit: Speed +",
     "name_ja": "アオハル点火・速＋",
-    "tid": "7j"
+    "tid": "7j",
+    "gold": true
   },
   {
     "id": "21022",
     "name_en": "Ignited Spirit: Stamina +",
     "name_ja": "アオハル点火・体＋",
-    "tid": "7k"
+    "tid": "7k",
+    "gold": true
   },
   {
     "id": "21023",
     "name_en": "Ignited Spirit: Power +",
     "name_ja": "アオハル点火・力＋",
-    "tid": "7l"
+    "tid": "7l",
+    "gold": true
   },
   {
     "id": "21024",
     "name_en": "Ignited Spirit: Guts +",
     "name_ja": "アオハル点火・根＋",
-    "tid": "7m"
+    "tid": "7m",
+    "gold": true
   },
   {
     "id": "21025",
     "name_en": "Ignited Spirit: Wit +",
     "name_ja": "アオハル点火・賢＋",
-    "tid": "7n"
+    "tid": "7n",
+    "gold": true
   },
   {
     "id": "21026",
     "name_en": "Sun's Blessing",
     "name_ja": "陽の加護",
-    "tid": "7o"
+    "tid": "7o",
+    "gold": true
   },
   {
     "id": "21027",
     "name_en": "Sea's Blessing",
     "name_ja": "海の加護",
-    "tid": "7p"
+    "tid": "7p",
+    "gold": true
   },
   {
     "id": "21028",
     "name_en": "Earth's Blessing",
     "name_ja": "地の加護",
-    "tid": "7q"
+    "tid": "7q",
+    "gold": true
   }
 ]
