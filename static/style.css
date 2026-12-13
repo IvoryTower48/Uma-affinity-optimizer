@@ -77,6 +77,8 @@
 
   --radius: 10px;
   --radius-sm: 6px;
+  --radius-xs: 3px;
+  --radius-pill: 999px;
   --shadow-sm: 0 1px 2px rgba(60, 20, 45, 0.06), 0 1px 1px rgba(60, 20, 45, 0.08);
   --shadow-md: 0 4px 14px rgba(60, 20, 45, 0.10), 0 1px 3px rgba(60, 20, 45, 0.08);
 
@@ -217,7 +219,7 @@ select, input[type="number"], input[type="text"], input[type="search"] {
 .brand-mark {
   width: 1.6rem;
   height: 1.6rem;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   flex-shrink: 0;
   background: linear-gradient(135deg, var(--primary-fill), var(--gold-fill) 70%, var(--secondary-fill));
 }
@@ -433,7 +435,7 @@ select, input[type="number"], input[type="text"], input[type="search"] {
   gap: var(--space-2);
   padding: 3px;
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   font-size: var(--fs-sm);
   font-weight: 700;
   cursor: pointer;
@@ -442,7 +444,7 @@ select, input[type="number"], input[type="text"], input[type="search"] {
 .ace-suggest-switch-on,
 .ace-suggest-switch-off {
   padding: var(--space-2) var(--space-4);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   color: var(--text-muted);
   transition: color 160ms ease, background-color 160ms ease;
 }
@@ -459,7 +461,7 @@ select, input[type="number"], input[type="text"], input[type="search"] {
   flex-shrink: 0;
   width: 2.2rem;
   height: 1.1rem;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--border);
 }
 
@@ -525,7 +527,7 @@ select, input[type="number"], input[type="text"], input[type="search"] {
   background: none;
   border: none;
   padding: 0 0.05rem;
-  font-size: 1.15rem;
+  font-size: var(--fs-md);
   line-height: 1;
   cursor: pointer;
   color: transparent;
@@ -1338,7 +1340,7 @@ input[type="checkbox"] {
   justify-content: flex-end;
   align-items: center;
   gap: var(--space-3);
-  margin-bottom: var(--space-3);
+  margin-bottom: var(--space-2);
 }
 
 #results {
@@ -1774,7 +1776,7 @@ details.collapsible-list { margin-top: var(--space-4); }
   background: var(--bg-sunken);
   border: 1px solid var(--border);
   border-bottom: none;
-  border-radius: 6px 6px 0 0;
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
   padding: var(--space-2) var(--space-4);
   font-size: var(--fs-sm);
   color: var(--text-muted);
@@ -1811,7 +1813,7 @@ details.collapsible-list { margin-top: var(--space-4); }
 
 .timeline-table th.race-col, .timeline-table td.race-col {
   text-align: left;
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
   white-space: normal;
   max-width: 190px;
   overflow-wrap: break-word;
@@ -1821,7 +1823,7 @@ details.collapsible-list { margin-top: var(--space-4); }
 .timeline-table th.char-col {
   writing-mode: vertical-rl;
   transform: rotate(180deg);
-  font-size: 0.7rem;
+  font-size: var(--fs-2xs);
   max-width: 1.7rem;
   padding: var(--space-1) 0.15rem;
 }
@@ -1858,7 +1860,7 @@ details.collapsible-list { margin-top: var(--space-4); }
   margin-right: var(--space-1);
   vertical-align: middle;
   border: 1px solid var(--border);
-  border-radius: 3px;
+  border-radius: var(--radius-xs);
 }
 
 /* =============================================================================
@@ -2610,11 +2612,12 @@ details.collapsible-list { margin-top: var(--space-4); }
   align-items: baseline;
   justify-content: space-between;
   gap: var(--space-3);
-  flex-wrap: wrap;
 }
 
+/* Titolo + icona "i": va a capo il titolo, l'icona resta sulla sua riga. */
 .section-heading-row h2, .section-heading-row h3 {
   margin: 0;
+  min-width: 0;
 }
 
 .inspiration-legend {
@@ -2674,6 +2677,7 @@ button, .mode-tab-button, .lang-button, .theme-button, .layout-button,
 @media (max-width: 900px) {
   .app-layout { flex-direction: column; align-items: stretch; }
   .right-panel { position: static; min-width: 0; }
+  #timeline-panel { max-height: none; }  /* niente scroll dentro lo scroll della pagina */
   [data-layout="classic"] .right-panel { border-left: none; padding-left: 0; }
 }
 
@@ -2696,6 +2700,7 @@ button, .mode-tab-button, .lang-button, .theme-button, .layout-button,
     min-height: var(--touch-target);
   }
   .info-icon { min-height: 0; position: relative; }
+  .aptitude-override-static { height: var(--touch-target); }
   .info-icon::after {
     content: "";
     position: absolute;
