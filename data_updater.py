@@ -64,6 +64,7 @@ import csv
 import functools
 from collections import Counter
 import json
+import os
 import re
 import time
 import unicodedata
@@ -922,6 +923,19 @@ def get_data_json(data_dir, filename: str, default):
     return _read_json(Path(data_dir) / filename, default)
 
 
+def write_json(path, data, **dump_kwargs) -> None:
+    """Scrittura atomica (file temporaneo + os.replace) per i file dell'utente:
+    chi legge vede il file vecchio o quello nuovo, mai uno troncato a meta'
+    (che _read_json scambierebbe per 'vuoto', e il salvataggio dopo
+    cancellerebbe i dati). ponytail: su Windows os.replace fallisce se un
+    altro thread ha il file aperto in quell'istante: errore, dati intatti."""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2, **dump_kwargs), encoding="utf-8")
+    os.replace(tmp, path)
+
+
 def _write_json_if_changed(path: Path, data, sort_keys=True) -> bool:
     """Scrive 'data' solo se diverso da quanto gia' salvato. encoding utf-8
     esplicito: testo non-ASCII (es. name_ja), vedi _read_json."""
@@ -1223,10 +1237,9 @@ def set_auto_update_enabled(data_dir: str, enabled: bool) -> None:
     da riga di comando (--disable-auto-update / --enable-auto-update).
     """
     path = _update_settings_path(data_dir)
-    path.parent.mkdir(parents=True, exist_ok=True)
     settings = _read_json(path, {})  # conserva le altre chiavi (es. umamoe_api_key)
     settings["auto_update_enabled"] = enabled
-    path.write_text(json.dumps(settings, indent=2))
+    write_json(path, settings)
 
 
 def get_umamoe_api_key(data_dir: str) -> str:
@@ -1237,13 +1250,12 @@ def get_umamoe_api_key(data_dir: str) -> str:
 def set_umamoe_api_key(data_dir: str, key: str) -> None:
     """Salva (o con '' rimuove) la chiave, conservando le altre impostazioni."""
     path = _update_settings_path(data_dir)
-    path.parent.mkdir(parents=True, exist_ok=True)
     settings = _read_json(path, {})
     if key:
         settings["umamoe_api_key"] = key
     else:
         settings.pop("umamoe_api_key", None)
-    path.write_text(json.dumps(settings, indent=2))
+    write_json(path, settings)
 
 
 def _meta_parents_path(data_dir: str) -> Path:
@@ -1268,9 +1280,7 @@ def set_meta_parents(data_dir: str, characters: list) -> None:
     che ogni voce sia un personaggio esistente prima di richiamare questa
     funzione -- qui si scrive senza ulteriori controlli.
     """
-    path = _meta_parents_path(data_dir)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(list(characters), indent=2))
+    write_json(_meta_parents_path(data_dir), list(characters))
 
 
 def _backup_data_files(data_dir: str):

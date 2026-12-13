@@ -37,6 +37,7 @@
 
   --warning-text: #8a6d00;
   --warning-bg: #fbf3d9;
+  --history-halo: #fab005;  /* alone dei filtri spark nella cronologia, uguale nei due temi */
   --danger-text: #a33333;
   --danger-bg: #f8e3e3;
 
@@ -2419,17 +2420,6 @@ details.collapsible-list summary {
   gap: var(--space-1);
 }
 
-.veteran-row-block {
-  border-bottom: 1px dashed var(--border);
-  padding-bottom: var(--space-2);
-  margin-bottom: var(--space-2);
-}
-
-.veteran-row-block:last-child {
-  border-bottom: none;
-  padding-bottom: 0;
-  margin-bottom: 0;
-}
 
 .veteran-row {
   display: flex;
@@ -2481,11 +2471,6 @@ details.collapsible-list summary {
 .veteran-row-name-input:focus {
   border-color: var(--border-strong);
   background: var(--bg-elevated);
-}
-
-.veteran-row-counts {
-  font-size: var(--fs-xs);
-  color: var(--text-muted);
 }
 
 /* Statico a fine pagina: da fixed copriva timeline e risultati. */
@@ -3080,15 +3065,15 @@ body[data-mode="veterans"] .hide-in-veterans { display: none !important; }
 .history-tree-open:disabled { color: var(--text-muted); text-decoration: line-through; cursor: default; }
 /* Filtri spark sulla mappa: alone su chi passa; nei loop sfondo del colore
    del loop e arco del loop ispessito tra due veterani che passano. */
-.history-halo { display: none; fill: #fab005; opacity: 0.55; }
+.history-halo { display: none; fill: var(--history-halo); opacity: 0.55; }
 .history-node.spark-match .history-halo { display: inline; }
 .history-node.spark-match.in-loop .history-halo { fill: var(--loop); opacity: 0.85; }
-.history-map.hide-loops .history-node.spark-match.in-loop .history-halo { fill: #fab005; opacity: 0.55; }
+.history-map.hide-loops .history-node.spark-match.in-loop .history-halo { fill: var(--history-halo); opacity: 0.55; }
 .history-edge.in-loop.spark-match { stroke-width: 7; opacity: 1; }
 .history-map.hide-loops .history-edge.in-loop.spark-match { stroke-width: 1.5; opacity: 0.6; }
 /* Selezione per il confronto: spunta sul ritratto */
 .history-check circle { fill: var(--primary-fill); stroke: var(--bg); stroke-width: 2; }
-.history-check text { fill: #fff; font-size: 12px; font-weight: 700; }
+.history-check text { fill: var(--primary-contrast); font-size: 12px; font-weight: 700; }
 .history-map.select-mode { cursor: copy; }
 .has-focus .history-node.is-selected:not(.is-focus) { opacity: 0.6; }  /* la spunta resta leggibile */
 /* Eliminazione definitiva: veterani segnati con bordo rosso tratteggiato */

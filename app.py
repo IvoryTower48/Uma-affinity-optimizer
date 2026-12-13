@@ -12,7 +12,6 @@ Costo: zero. Gira solo sul PC di chi lo lancia, nessun hosting.
 """
 from flask import Flask, render_template, request, jsonify, Response, send_file, abort
 import argparse
-import json
 import os
 import sys
 import threading
@@ -215,6 +214,19 @@ def resolve_targets(name_input, universe):
     return candidates or []
 
 
+def resolve_one(name_input, universe, not_found_tail):
+    """Un solo personaggio dall'input utente: (id, None) oppure (None,
+    risposta d'errore 400 ambiguo / 404 non trovato). not_found_tail: coda
+    del messaggio "non trovato" (testi tradotti in script.js, non cambiarli)."""
+    resolved, candidates = resolve_character_input(name_input, universe)
+    if resolved is not None:
+        return resolved, None
+    if candidates:
+        return None, (jsonify({"error": f"'{name_input}' e' ambiguo tra le varianti: "
+                                        f"{candidates}. Specifica quale con il nome completo."}), 400)
+    return None, (jsonify({"error": f"'{name_input}' non trovato{not_found_tail}"}), 404)
+
+
 @app.route("/")
 def index():
     base_names = [{"id": n, "display": format_character_name(n)} for n in BASE_NAMES]
@@ -388,8 +400,7 @@ def api_white_sets():
         sets = [{"name": str(x["name"]).strip(), "sparks": [str(i) for i in x["sparks"]],
                  "groups": {str(k): v for k, v in (x.get("groups") if isinstance(x.get("groups"), dict) else {}).items() if v in groups_ok}}
                 for x in sets]
-        with open(path, "w", encoding="utf-8") as f:
-            json.dump(sets, f, ensure_ascii=False, indent=2)
+        data_updater.write_json(path, sets)
     return jsonify({"presets": data_updater.get_data_json(DATA_DIR, WHITE_PRESETS_FILE, []),
                     "sets": data_updater.get_data_json(DATA_DIR, WHITE_SETS_FILE, [])})
 
@@ -410,8 +421,7 @@ def api_history_trees():
             return jsonify({"error": "Alberi non validi."}), 400
         trees = [{"name": str(x["name"]).strip(), "root": str(x["root"]),
                   "color": str(x.get("color") or "#e8590c"), "on": bool(x.get("on", True))} for x in trees]
-        with open(os.path.join(DATA_DIR, HISTORY_TREES_FILE), "w", encoding="utf-8") as f:
-            json.dump(trees, f, ensure_ascii=False, indent=2)
+        data_updater.write_json(os.path.join(DATA_DIR, HISTORY_TREES_FILE), trees)
     return jsonify(data_updater.get_data_json(DATA_DIR, HISTORY_TREES_FILE, []))
 
 
@@ -428,8 +438,7 @@ def api_veteran_keep():
         if not isinstance(states, dict):
             return jsonify({"error": "Stati non validi."}), 400
         states = {str(k): v for k, v in states.items() if v in KEEP_STATES}
-        with open(os.path.join(DATA_DIR, VETERAN_KEEP_FILE), "w", encoding="utf-8") as f:
-            json.dump(states, f, ensure_ascii=False, indent=2)
+        data_updater.write_json(os.path.join(DATA_DIR, VETERAN_KEEP_FILE), states)
     return jsonify(data_updater.get_data_json(DATA_DIR, VETERAN_KEEP_FILE, {}))
 
 
@@ -584,9 +593,8 @@ UMAMOE_REFRESH_AGE = timedelta(days=7)
 def _refresh_borrowed_in_background():
     """Thread all'avvio: aggiorna i prestiti piu' vecchi di
     UMAMOE_REFRESH_AGE. Senza chiave API non fa nulla. Non blocca l'avvio.
-    ponytail: nessun lock su veterans.json; una modifica dell'utente nello
-    stesso millisecondo di un salvataggio puo' perdersi (stesso limite delle
-    richieste concorrenti di Flask). Lock nel modulo veterans se mai succede."""
+    Le scritture su veterans.json sono serializzate dal lock del modulo
+    veterans."""
     if not data_updater.get_umamoe_api_key(DATA_DIR):
         return
     updated, failed = _refresh_borrowed(UMAMOE_REFRESH_AGE)
@@ -964,17 +972,10 @@ def api_loop():
         if len(must_include_input) > 5:
             return jsonify({"error": "Puoi includere al massimo 5 personaggi."}), 400
         for name_input in must_include_input:
-            resolved, candidates = resolve_character_input(name_input, universe)
-            if resolved is None:
-                if candidates:
-                    return jsonify({
-                        "error": f"'{name_input}' e' ambiguo tra le varianti: "
-                                 f"{candidates}. Specifica quale con il nome completo."
-                    }), 400
-                return jsonify({
-                    "error": f"'{name_input}' non trovato tra i personaggi disponibili "
-                             f"(dopo i filtri Global/posseduti attivi)."
-                }), 404
+            resolved, error = resolve_one(name_input, universe,
+                                          " tra i personaggi disponibili (dopo i filtri Global/posseduti attivi).")
+            if error:
+                return error
             fixed_members.append(resolved)
 
     try:
@@ -1138,17 +1139,10 @@ def api_rental_loop():
         return jsonify({"error": "Puoi fissare al massimo 3 personaggi nella rotazione."}), 400
     fixed_members = []
     for name_input in fixed_input:
-        resolved, candidates = resolve_character_input(name_input, candidate_pool)
-        if resolved is None:
-            if candidates:
-                return jsonify({
-                    "error": f"'{name_input}' e' ambiguo tra le varianti: "
-                             f"{candidates}. Specifica quale con il nome completo."
-                }), 400
-            return jsonify({
-                "error": f"'{name_input}' non trovato tra i personaggi posseduti "
-                         f"(dopo i filtri Global attivi)."
-            }), 404
+        resolved, error = resolve_one(name_input, candidate_pool,
+                                      " tra i personaggi posseduti (dopo i filtri Global attivi).")
+        if error:
+            return error
         fixed_members.append(resolved)
 
     def loop_block(anchor, gp_a, gp_b, result, loop_aptitudes, fixed_wins=None):
@@ -1304,17 +1298,10 @@ def api_ace_plan():
 
     aces = []
     for name_input in aces_input:
-        resolved, candidates = resolve_character_input(name_input, universe)
-        if resolved is None:
-            if candidates:
-                return jsonify({
-                    "error": f"'{name_input}' e' ambiguo tra le varianti: "
-                             f"{candidates}. Specifica quale con il nome completo."
-                }), 400
-            return jsonify({
-                "error": f"'{name_input}' non trovato"
-                         + (" (con il filtro Global attivo)." if global_only else ".")
-            }), 404
+        resolved, error = resolve_one(name_input, universe,
+                                      " (con il filtro Global attivo)." if global_only else ".")
+        if error:
+            return error
         aces.append(resolved)
     if len(aces) != len({base_character(a) for a in aces}):
         return jsonify({"error": "Due ace non possono condividere lo stesso nome base."}), 400

@@ -355,8 +355,6 @@ const I18N = {
     veterans_modal_title: "Veterani",
     veterans_modal_intro: "Genitori/nonni già allevati, con le loro spark: si riusano su più piani. Permanenti, salvati sul tuo PC.",
     opt_spark_picker_placeholder: "-- scegli una spark --",
-    opt_group_race_spark: "Race spark",
-    opt_group_white_spark: "White spark",
     btn_close: "Chiudi",
     veterans_empty: "Nessun veterano salvato ancora.",
     btn_import_veteran: "Aggiungi veterano",
@@ -784,8 +782,6 @@ const I18N = {
     veterans_modal_title: "Veterans",
     veterans_modal_intro: "Already-bred parents/grandparents, with their sparks: reused across multiple plans. Permanent, saved on your PC.",
     opt_spark_picker_placeholder: "-- choose a spark --",
-    opt_group_race_spark: "Race spark",
-    opt_group_white_spark: "White spark",
     btn_close: "Close",
     veterans_empty: "No veterans saved yet.",
     btn_import_veteran: "Add veteran",
@@ -1089,7 +1085,15 @@ function applyStaticTranslations() {
     el.placeholder = t(el.dataset.i18nPlaceholder);
   });
   ownedSortDirectionButton.textContent = t(ownedSortDescending ? "sort_descending" : "sort_ascending");
+  // bottoni "Confronta (N)": il conteggio resta, cambia solo l'etichetta
+  document.querySelectorAll("[data-compare-count]").forEach(b => setCompareButton(b, +b.dataset.compareCount));
   langToggle.applyButtons(currentLang);
+}
+
+function setCompareButton(button, count) {
+  button.dataset.compareCount = count;
+  button.textContent = `${t("btn_veteran_compare_done")} (${count})`;
+  button.disabled = count < COMPARE_MIN;
 }
 
 let lastRun = null;  // { type: "top4"|"loop", data } -- per ri-renderizzare al cambio lingua/aspetto
@@ -1533,7 +1537,8 @@ function populateMustIncludeSelects() {
       opt.textContent = formatCharacterName(name);
       select.appendChild(opt);
     });
-    select.value = current;  // se 'current' non e' piu' tra le opzioni, resta vuoto
+    select.value = current;
+    if (select.selectedIndex < 0) select.value = "";  // 'current' sparito (filtro Global): "nessuno"
   };
 
   populateOwnedOnlySelects();
@@ -1579,6 +1584,7 @@ function populateMustIncludeSelects() {
       select.appendChild(opt);
     });
     select.value = current;
+    if (select.selectedIndex < 0) select.value = "";  // 'current' sparito: "automatico"
   });
 
   [...aceCharacterSelects, ...aceSlotSelects].forEach(fitSelectFont);
@@ -1601,7 +1607,9 @@ function renderCharacterSelect() {
     opt.textContent = formatCharacterName(name);
     characterSelect.appendChild(opt);
   });
-  characterSelect.value = current;  // se 'current' non e' piu' disponibile, si sceglie il primo
+  characterSelect.value = current;
+  // 'current' non piu' disponibile (filtro Global): il primo, mai un menu vuoto
+  if (characterSelect.selectedIndex < 0) characterSelect.selectedIndex = 0;
   buildAptitudeOverridePanel();
 }
 
@@ -4007,6 +4015,7 @@ function buildSaveData() {
       character: characterSelect.value,
       must_include: getMustInclude(),
       min_aptitude: getMinAptitude(),
+      independent_training_threshold: independentTrainingThresholdInput.value,
       rental_anchor: rentalAnchorSelect.value,
       rental_gp_a: rentalGpASelect.value,
       rental_gp_b: rentalGpBSelect.value,
@@ -4137,6 +4146,9 @@ async function restoreFromSave(save) {
       }
     });
     renderMinAptitudeTable();
+  }
+  if (controls.independent_training_threshold != null) {  // assente nei salvataggi vecchi: invariata
+    independentTrainingThresholdInput.value = controls.independent_training_threshold;
   }
   // stringa vuota = "(automatico)"; campo assente (salvataggi vecchi) = invariato
   if (typeof controls.rental_anchor === "string") rentalAnchorSelect.value = controls.rental_anchor;
@@ -6381,8 +6393,7 @@ function renderVeteranImportList() {
   }
   shown.forEach(v => veteranImportListEl.appendChild(buildVeteranPick(v)));
   if (veteranCompareSelection) {
-    veteranImportDoneButton.textContent = `${t("btn_veteran_compare_done")} (${veteranCompareSelection.length})`;
-    veteranImportDoneButton.disabled = veteranCompareSelection.length < COMPARE_MIN;
+    setCompareButton(veteranImportDoneButton, veteranCompareSelection.length);
   }
 }
 
@@ -6998,8 +7009,7 @@ function renderHistorySelection() {
     } else if (!on && check) check.remove();
   });
   const count = veteranCompareIds.filter(id => historyData.nodes.has(id)).length;
-  historyCompareButton.textContent = `${t("btn_veteran_compare_done")} (${count})`;
-  historyCompareButton.disabled = count < COMPARE_MIN;
+  setCompareButton(historyCompareButton, count);
 }
 
 historyCompareButton.addEventListener("click", () => {
@@ -7129,8 +7139,7 @@ function renderInventory() {
   document.getElementById("inventory-summary").textContent = t("inventory_summary", { total: veteransCache.length, ...counts });
   const compareButton = document.getElementById("inventory-compare");
   const picked = veteranCompareIds.filter(id => veteransCache.some(v => v.id === id)).length;
-  compareButton.textContent = `${t("btn_veteran_compare_done")} (${picked})`;
-  compareButton.disabled = picked < COMPARE_MIN;
+  setCompareButton(compareButton, picked);
 
   const table = document.createElement("table");
   table.className = "veteran-inventory";

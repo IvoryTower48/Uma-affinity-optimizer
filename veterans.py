@@ -41,12 +41,29 @@ niente ricorsione su ULTERIORI genitori: un veterano ha al massimo 2
 generazioni note, coerente con l'albero a 3 generazioni ace/genitori/nonni
 e con Gametora stesso, la cui scheda "Veteran" si ferma a "Legacy 1/2").
 """
+import functools
 import json
+import threading
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
 from display_names import format_character_name
+from data_updater import write_json
+
+# Un solo lock per veterans.json: il thread uma.moe all'avvio e le richieste
+# Flask (threaded) leggono-modificano-scrivono lo stesso file. RLock perche'
+# le funzioni che modificano chiamano get_all_veterans dentro il lock.
+_lock = threading.RLock()
+
+
+def _locked(fn):
+    @functools.wraps(fn)
+    def wrapper(*args, **kwargs):
+        with _lock:
+            return fn(*args, **kwargs)
+    return wrapper
+
 
 def _card_id_from_green(holder: dict):
     greens = holder.get("green_sparks") or []
@@ -106,6 +123,7 @@ def _now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
+@_locked
 def get_all_veterans(data_dir) -> list:
     """Tutti i veterani salvati, compresi i cancellati (lista vuota se nessuno).
     Migra sul posto i record scritti prima di un campo nuovo (vedi
@@ -126,11 +144,10 @@ def get_all_veterans(data_dir) -> list:
 
 
 def _save_veterans(data_dir, veterans: list) -> None:
-    path = _veterans_path(data_dir)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(veterans, ensure_ascii=False, indent=2), encoding="utf-8")
+    write_json(_veterans_path(data_dir), veterans)
 
 
+@_locked
 def rename_veteran(data_dir, veteran_id: str, name: str) -> list:
     """Rinomina un veterano (solo l'etichetta 'name', mai 'character'). Il
     nome non puo' essere vuoto -- se l'utente vuole "resettarlo" sceglie un
@@ -149,6 +166,7 @@ def rename_veteran(data_dir, veteran_id: str, name: str) -> list:
     return _visible(veterans)
 
 
+@_locked
 def import_veterans(data_dir, parsed_veterans: list) -> list:
     """
     Crea in blocco veterani gia' completi (personaggio + spark proprie +
@@ -186,6 +204,7 @@ def _source_key(veteran: dict):
     return source.get("viewer_id"), source.get("trained_chara_id")
 
 
+@_locked
 def sync_imported_veterans(data_dir, parsed_veterans: list, full: bool) -> tuple:
     """
     Import da file umadump (regole dell'utente, 2026-11-21 e 2026-12-06):
@@ -236,6 +255,7 @@ def sync_imported_veterans(data_dir, parsed_veterans: list, full: bool) -> tuple
     return _visible(veterans), stats
 
 
+@_locked
 def upsert_borrowed_veteran(data_dir, parsed: dict) -> tuple:
     """Veterano in prestito da uma.moe (veterans_umamoe.parse_umamoe): un
     trainer presta un solo genitore, quindi lo stesso trainer_id SOSTITUISCE
@@ -264,6 +284,7 @@ def upsert_borrowed_veteran(data_dir, parsed: dict) -> tuple:
     return _visible(veterans), new_id, False
 
 
+@_locked
 def delete_veteran(data_dir, veteran_id: str) -> bool:
     """Bottone "Cancella veterano": lo SEGNA come cancellato (deleted_at),
     come un veterano sparito dal re-import -- resta per la cronologia.
@@ -277,6 +298,7 @@ def delete_veteran(data_dir, veteran_id: str) -> bool:
     return True
 
 
+@_locked
 def purge_veterans(data_dir, veteran_ids) -> int:
     """Cancellazione COMPLETA (vivi o gia' cancellati): i record spariscono.
     I collegamenti genitore-figlio non sono salvati ma ricalcolati (vedi

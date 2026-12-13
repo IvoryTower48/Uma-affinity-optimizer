@@ -51,3 +51,6 @@ data/critical_white_sets.json
 data/history_trees.json
 data/veteran_keep.json
 HANDOFF.full-*.md
+
+# scritture atomiche interrotte (data_updater.write_json)
+*.tmp

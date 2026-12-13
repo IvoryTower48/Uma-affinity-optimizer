@@ -45,8 +45,6 @@ from cycle_analysis import build_cycle_details, resolve_group_achievable
 from loop_search import pair_score
 from naming import base_character
 
-ROLES = ("parent1", "parent2")
-
 
 def _validate_aces(aces):
     if not 1 <= len(aces) <= 3:
