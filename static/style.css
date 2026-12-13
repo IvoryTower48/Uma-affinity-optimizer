@@ -92,6 +92,7 @@
   /* Controlli: altezza minima dei bottoni secondari/terziari e anello di focus
      unico per tutti gli elementi interattivi. */
   --control-h-sm: 2rem;
+  --touch-target: 2.75rem;  /* solo con puntatore touch, vedi @media (pointer: coarse) */
   --focus-ring: 2px solid var(--primary-text);
 
   color-scheme: light;
@@ -940,7 +941,13 @@ select, input[type="number"], input[type="text"], input[type="search"] {
    prima dei risultati: l'unico bottone pieno della pagina. */
 .run-row {
   display: flex;
+  /* Sempre a portata mentre si scorre il setup; si ferma in fondo a .controls. */
+  position: sticky;
+  bottom: var(--space-4);
+  z-index: 5;
 }
+
+.run-row .run-button-large { box-shadow: var(--shadow-md); }
 
 /* Il layout classico appiattisce i .control-card con display:contents (vedi
    sotto): .selection-fields non e' una .control-card, quindi senza questa
@@ -1083,11 +1090,10 @@ input[type="checkbox"] {
 .must-include-selects select, .rental-fixed-selects select { min-width: 0; }
 
 .min-aptitude-selects {
-  display: flex;
-  /* justify-content invece di flex:1 sui figli: i valori sono sempre una
-     singola lettera, non serve stirare le select a riempire la riga --
-     restano compatte e la distanza tra loro resta comunque uniforme. */
-  justify-content: space-between;
+  /* Colonne uguali che vanno a capo da sole (6 -> 4+2) invece di uscire dalla
+     card nelle finestre intermedie; le select restano compatte e centrate. */
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(3.6rem, 1fr));
   gap: var(--space-2);
 }
 
@@ -2680,7 +2686,29 @@ button, .mode-tab-button, .lang-button, .theme-button, .layout-button,
      i gruppi di import/export in colonna, etichetta sopra. */
   .save-load-buttons button { white-space: normal; }
   .save-load-buttons.owned-gametora-buttons { grid-template-columns: minmax(0, 1fr); }
-  .min-aptitude-selects { flex-wrap: wrap; }
+}
+
+/* Touch: controlli alti almeno --touch-target; le icone "i" restano piccole
+   ma con un'area di tocco invisibile della stessa misura. */
+@media (pointer: coarse) {
+  button, select, summary,
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]) {
+    min-height: var(--touch-target);
+  }
+  .info-icon { min-height: 0; position: relative; }
+  .info-icon::after {
+    content: "";
+    position: absolute;
+    inset: calc((100% - var(--touch-target)) / 2);
+  }
+}
+
+/* Confronto veterani nasconde la card delle soglie: la card delle modalita'
+   resta larga meta' riga, cosi' la griglia dei bottoni non cambia forma. */
+@media (min-width: 601px) {
+  body[data-mode="veterans"] .controls-row > .control-card {
+    flex: 0 1 calc(50% - var(--space-4) / 2);
+  }
 }
 
 /* Chiave API uma.moe nelle Impostazioni e dialogo del codice allenatore. */
@@ -2963,7 +2991,23 @@ body[data-mode="veterans"] .hide-in-veterans { display: none !important; }
 }
 
 /* Cronologia dei veterani: mappa SVG con zoom/trascinamento */
-#veterans-tabs { margin-bottom: var(--space-3); }
+/* Sotto-tab del Confronto veterani: tab sottolineati, un livello sotto i
+   bottoni Modalita' (stessa classe .mode-tab-button per la logica). */
+#veterans-tabs {
+  display: flex;
+  gap: var(--space-1);
+  border-bottom: 1px solid var(--border);
+  margin-bottom: var(--space-3);
+}
+#veterans-tabs .mode-tab-button {
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  margin-bottom: -1px;
+  padding: var(--space-2) var(--space-4);
+}
+#veterans-tabs .mode-tab-active { border-bottom-color: var(--primary-fill); }
 #veterans-history-panel[hidden] { display: none; }
 .history-map {
   width: 100%;

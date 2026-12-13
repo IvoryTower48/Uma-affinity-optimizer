@@ -3790,6 +3790,7 @@ async function runQuery() {
     else if (!rentalAnchorSelect.value) waitKey = "rental_calc_auto";
   }
   results.innerHTML = `<p class="placeholder">${t(waitKey)}</p>`;
+  results.scrollIntoView({ behavior: "smooth", block: "start" });
   // Niente doppio invio durante il calcolo; aria-busy per gli screen reader.
   runButton.disabled = true;
   results.setAttribute("aria-busy", "true");
@@ -3875,6 +3876,8 @@ async function runQuery() {
   } finally {
     runButton.disabled = false;
     results.removeAttribute("aria-busy");
+    // Di nuovo a fine calcolo: all'inizio la pagina e' corta e lo scroll si ferma prima.
+    results.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 }
 
